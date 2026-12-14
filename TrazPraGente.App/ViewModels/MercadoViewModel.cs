@@ -1,0 +1,314 @@
+using System.Collections.ObjectModel;
+using CommunityToolkit.Mvvm.ComponentModel;
+using CommunityToolkit.Mvvm.Input;
+using TrazPraGente.App.Services;
+using TrazPraGente.Shared.DTOs;
+using TrazPraGente.Shared.Enums;
+
+namespace TrazPraGente.App.ViewModels;
+
+public sealed partial class MercadoItemViewModel(PedidoItemDto dto) : ObservableObject
+{
+    public Guid Id { get; } = dto.Id;
+    public string Descricao { get; } = dto.Descricao;
+    public string? Quantidade { get; } = dto.Quantidade;
+    public string? Observacao { get; } = dto.Observacao;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Pendente))]
+    private bool _comprado = dto.Comprado;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(Pendente))]
+    private bool _emFalta = dto.EmFalta;
+
+    [ObservableProperty]
+    private string? _compradoPorNome = dto.CompradoPorNome;
+
+    public bool Pendente => !Comprado && !EmFalta;
+
+    public string DetalheTexto
+    {
+        get
+        {
+            var partes = new List<string>();
+            if (!string.IsNullOrWhiteSpace(Quantidade))
+            {
+                partes.Add(Quantidade);
+            }
+
+            if (!string.IsNullOrWhiteSpace(Observacao))
+            {
+                partes.Add(Observacao);
+            }
+
+            return string.Join(" • ", partes);
+        }
+    }
+
+    public bool TemDetalhe => !string.IsNullOrWhiteSpace(DetalheTexto);
+}
+
+[QueryProperty(nameof(PedidoIdTexto), "pedidoId")]
+public sealed partial class MercadoViewModel(
+    IApiService apiService,
+    ISignalRService signalRService) : BaseViewModel
+{
+    private Guid _pedidoId;
+
+    [ObservableProperty]
+    private string _pedidoIdTexto = string.Empty;
+
+    [ObservableProperty]
+    private string _titulo = "Check-list";
+
+    [ObservableProperty]
+    private string _subtitulo = string.Empty;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PodeEntrarNoMercado))]
+    [NotifyPropertyChangedFor(nameof(PodeFinalizar))]
+    [NotifyPropertyChangedFor(nameof(StatusTexto))]
+    private StatusPedido _status = StatusPedido.Aberto;
+
+    public ObservableCollection<MercadoItemViewModel> Itens { get; } = new();
+
+    public bool PodeEntrarNoMercado => Status == StatusPedido.Aberto;
+    public bool PodeFinalizar => Status is StatusPedido.Aberto or StatusPedido.NoMercado;
+    public string StatusTexto => Status switch
+    {
+        StatusPedido.Aberto => "Aguardando compra",
+        StatusPedido.NoMercado => "No mercado agora",
+        StatusPedido.Concluido => "Compra finalizada",
+        StatusPedido.Cancelado => "Cancelado",
+        _ => string.Empty
+    };
+
+    public string ProgressoResumo
+        => $"{Itens.Count(i => i.Comprado)} de {Itens.Count} comprados";
+
+    partial void OnPedidoIdTextoChanged(string value)
+    {
+        if (Guid.TryParse(value, out var parsed))
+        {
+            _pedidoId = parsed;
+        }
+    }
+
+    public async Task InicializarAsync()
+    {
+        if (_pedidoId == Guid.Empty)
+        {
+            return;
+        }
+
+        signalRService.ItemAtualizado -= OnItemAtualizado;
+        signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
+        signalRService.ItemAtualizado += OnItemAtualizado;
+        signalRService.StatusPedidoAtualizado += OnStatusPedidoAtualizado;
+
+        await CarregarPedidoAsync();
+
+        try
+        {
+            await signalRService.EntrarNoPedidoAsync(_pedidoId);
+        }
+        catch
+        {
+            // Se o SignalR falhar momentaneamente, o check-list via REST continua funcional.
+        }
+    }
+
+    public async Task EncerrarAsync()
+    {
+        signalRService.ItemAtualizado -= OnItemAtualizado;
+        signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
+
+        if (_pedidoId != Guid.Empty)
+        {
+            try
+            {
+                await signalRService.SairDoPedidoAsync(_pedidoId);
+            }
+            catch
+            {
+                // Ignora erro ao sair do grupo SignalR durante navegação.
+            }
+        }
+    }
+
+    [RelayCommand]
+    private async Task CarregarPedidoAsync()
+    {
+        if (_pedidoId == Guid.Empty)
+        {
+            return;
+        }
+
+        await RunSafeAsync(async () =>
+        {
+            var pedido = await apiService.ObterPedidoAsync(_pedidoId);
+            Titulo = string.IsNullOrWhiteSpace(pedido.Titulo) ? "Lista de Compras" : pedido.Titulo;
+            Subtitulo = $"Pedido de {pedido.SolicitanteNome}" +
+                (string.IsNullOrWhiteSpace(pedido.GrupoNome) ? string.Empty : $" • {pedido.GrupoNome}");
+            Status = pedido.Status;
+
+            Itens.Clear();
+            foreach (var item in pedido.Itens)
+            {
+                Itens.Add(new MercadoItemViewModel(item));
+            }
+
+            OnPropertyChanged(nameof(ProgressoResumo));
+        });
+    }
+
+    [RelayCommand]
+    private async Task AlternarCompradoAsync(MercadoItemViewModel? item)
+    {
+        if (item is null || !PodeFinalizar)
+        {
+            return;
+        }
+
+        var compradoAnterior = item.Comprado;
+        var faltaAnterior = item.EmFalta;
+
+        item.Comprado = !compradoAnterior;
+        item.EmFalta = false;
+        OnPropertyChanged(nameof(ProgressoResumo));
+
+        try
+        {
+            var atualizado = await apiService.AtualizarStatusItemAsync(
+                _pedidoId,
+                item.Id,
+                new AtualizarStatusItemRequest
+                {
+                    Comprado = item.Comprado,
+                    EmFalta = false
+                });
+
+            item.Comprado = atualizado.Comprado;
+            item.EmFalta = atualizado.EmFalta;
+            item.CompradoPorNome = atualizado.CompradoPorNome;
+        }
+        catch (ApiException ex)
+        {
+            item.Comprado = compradoAnterior;
+            item.EmFalta = faltaAnterior;
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            OnPropertyChanged(nameof(ProgressoResumo));
+        }
+    }
+
+    [RelayCommand]
+    private async Task MarcarEmFaltaAsync(MercadoItemViewModel? item)
+    {
+        if (item is null || !PodeFinalizar)
+        {
+            return;
+        }
+
+        var compradoAnterior = item.Comprado;
+        var faltaAnterior = item.EmFalta;
+
+        item.EmFalta = !faltaAnterior;
+        if (item.EmFalta)
+        {
+            item.Comprado = false;
+        }
+        OnPropertyChanged(nameof(ProgressoResumo));
+
+        try
+        {
+            var atualizado = await apiService.AtualizarStatusItemAsync(
+                _pedidoId,
+                item.Id,
+                new AtualizarStatusItemRequest
+                {
+                    Comprado = item.Comprado,
+                    EmFalta = item.EmFalta
+                });
+
+            item.Comprado = atualizado.Comprado;
+            item.EmFalta = atualizado.EmFalta;
+            item.CompradoPorNome = atualizado.CompradoPorNome;
+        }
+        catch (ApiException ex)
+        {
+            item.Comprado = compradoAnterior;
+            item.EmFalta = faltaAnterior;
+            ErrorMessage = ex.Message;
+        }
+        finally
+        {
+            OnPropertyChanged(nameof(ProgressoResumo));
+        }
+    }
+
+    [RelayCommand]
+    private async Task EstouNoMercadoAsync()
+    {
+        await RunSafeAsync(async () =>
+        {
+            var atualizado = await apiService.AtualizarStatusPedidoAsync(
+                _pedidoId,
+                new AtualizarStatusPedidoRequest { Status = StatusPedido.NoMercado });
+
+            Status = atualizado.Status;
+        });
+    }
+
+    [RelayCommand]
+    private async Task FinalizarCompraAsync()
+    {
+        await RunSafeAsync(async () =>
+        {
+            var atualizado = await apiService.AtualizarStatusPedidoAsync(
+                _pedidoId,
+                new AtualizarStatusPedidoRequest { Status = StatusPedido.Concluido });
+
+            Status = atualizado.Status;
+            await Shell.Current.GoToAsync("..");
+        });
+    }
+
+    private void OnItemAtualizado(PedidoItemAtualizadoEvent evt)
+    {
+        if (evt.PedidoId != _pedidoId)
+        {
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            var item = Itens.FirstOrDefault(i => i.Id == evt.ItemId);
+            if (item is null)
+            {
+                return;
+            }
+
+            item.Comprado = evt.Comprado;
+            item.EmFalta = evt.EmFalta;
+            item.CompradoPorNome = evt.CompradoPorNome;
+            OnPropertyChanged(nameof(ProgressoResumo));
+        });
+    }
+
+    private void OnStatusPedidoAtualizado(PedidoStatusAtualizadoEvent evt)
+    {
+        if (evt.PedidoId != _pedidoId)
+        {
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            Status = evt.Status;
+        });
+    }
+}

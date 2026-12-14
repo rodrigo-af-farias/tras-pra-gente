@@ -1,0 +1,6 @@
+@TrazPraGente.Api_HostAddress = http://localhost:5238
+
+GET {{TrazPraGente.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

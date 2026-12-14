@@ -41,3 +41,14 @@ example
 # generated native folders
 /ios
 /android
+
+# .NET / Visual Studio / MAUI
+bin/
+obj/
+.vs/
+*.user
+*.suo
+artifacts/
+TestResults/
+appsettings.Production.json
+*-firebase-adminsdk-*.json

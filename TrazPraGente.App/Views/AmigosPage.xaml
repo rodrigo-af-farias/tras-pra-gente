@@ -1,0 +1,217 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             xmlns:dto="clr-namespace:TrazPraGente.Shared.DTOs;assembly=TrazPraGente.Shared"
+             x:Class="TrazPraGente.App.Views.AmigosPage"
+             x:DataType="vm:AmigosViewModel"
+             Title="Amigos e Grupos"
+             BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
+
+    <ScrollView Padding="16">
+        <VerticalStackLayout Spacing="16">
+
+            <!-- Cartão com Meu Código de Amigo + WhatsApp -->
+            <Border Padding="16"
+                    StrokeShape="RoundRectangle 16"
+                    StrokeThickness="0"
+                    BackgroundColor="{StaticResource Primary}">
+                <VerticalStackLayout Spacing="10">
+                    <Label Text="Seu Código de Amigo"
+                           FontSize="13"
+                           TextColor="{StaticResource PrimaryLight}" />
+                    <Label Text="{Binding MeuCodigoAmigo}"
+                           FontSize="26"
+                           FontAttributes="Bold"
+                           TextColor="{StaticResource White}" />
+
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                        <Button Grid.Column="0"
+                                Text="Copiar"
+                                Command="{Binding CopiarCodigoCommand}"
+                                HeightRequest="46"
+                                CornerRadius="12"
+                                FontAttributes="Bold"
+                                BackgroundColor="{StaticResource White}"
+                                TextColor="{StaticResource PrimaryDarkText}" />
+                        <Button Grid.Column="1"
+                                Text="Convidar no WhatsApp"
+                                Command="{Binding ConvidarWhatsAppCommand}"
+                                HeightRequest="46"
+                                CornerRadius="12"
+                                FontAttributes="Bold"
+                                BackgroundColor="{StaticResource PrimaryDark}"
+                                TextColor="{StaticResource White}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <!-- Mensagens de erro / sucesso -->
+            <Border IsVisible="{Binding HasError}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{StaticResource Danger}"
+                    BackgroundColor="#1AEF4444"
+                    Padding="12">
+                <Label Text="{Binding ErrorMessage}" FontSize="13" TextColor="{StaticResource Danger}" />
+            </Border>
+
+            <Border IsVisible="{Binding TemMensagemSucesso}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{StaticResource Success}"
+                    BackgroundColor="#1A10B981"
+                    Padding="12">
+                <Label Text="{Binding MensagemSucesso}" FontSize="13" TextColor="{StaticResource PrimaryDark}" />
+            </Border>
+
+            <!-- Adicionar amigo por código -->
+            <Label Text="Adicionar Amigo"
+                   FontSize="16"
+                   FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Placeholder="Digite o código (ex: CARLOS#849)"
+                       Text="{Binding CodigoBusca}"
+                       HeightRequest="48"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                <Button Grid.Column="1"
+                        Text="Convidar"
+                        Command="{Binding EnviarConviteCommand}"
+                        HeightRequest="48"
+                        Padding="18,0"
+                        CornerRadius="12"
+                        FontAttributes="Bold"
+                        BackgroundColor="{StaticResource Primary}"
+                        TextColor="{StaticResource White}" />
+            </Grid>
+
+            <!-- Solicitações pendentes -->
+            <VerticalStackLayout IsVisible="{Binding TemPendencias}" Spacing="8">
+                <Label Text="Solicitações Pendentes"
+                       FontSize="16"
+                       FontAttributes="Bold"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                <VerticalStackLayout BindableLayout.ItemsSource="{Binding SolicitacoesRecebidas}" Spacing="8">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="dto:ConexaoDto">
+                            <Border Padding="12"
+                                    StrokeShape="RoundRectangle 14"
+                                    Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                    <VerticalStackLayout VerticalOptions="Center">
+                                        <Label Text="{Binding Amigo.Nome}"
+                                               FontSize="15"
+                                               FontAttributes="Bold"
+                                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                        <Label Text="{Binding Amigo.CodigoAmigo}"
+                                               FontSize="12"
+                                               TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                    </VerticalStackLayout>
+
+                                    <Button Grid.Column="1"
+                                            Text="Aceitar"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:AmigosViewModel}}, Path=AceitarConexaoCommand}"
+                                            CommandParameter="{Binding .}"
+                                            HeightRequest="44"
+                                            CornerRadius="10"
+                                            BackgroundColor="{StaticResource Primary}"
+                                            TextColor="{StaticResource White}" />
+
+                                    <Button Grid.Column="2"
+                                            Text="Recusar"
+                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:AmigosViewModel}}, Path=RecusarConexaoCommand}"
+                                            CommandParameter="{Binding .}"
+                                            HeightRequest="44"
+                                            CornerRadius="10"
+                                            BackgroundColor="Transparent"
+                                            TextColor="{StaticResource Danger}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </VerticalStackLayout>
+
+            <!-- Criar e listar Grupos -->
+            <Label Text="Meus Grupos (Casa, Churrasco...)"
+                   FontSize="16"
+                   FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Placeholder="Nome do novo grupo"
+                       Text="{Binding NovoNomeGrupo}"
+                       HeightRequest="48"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                <Button Grid.Column="1"
+                        Text="+ Criar Grupo"
+                        Command="{Binding CriarGrupoCommand}"
+                        HeightRequest="48"
+                        Padding="16,0"
+                        CornerRadius="12"
+                        FontAttributes="Bold"
+                        BackgroundColor="{StaticResource Secondary}"
+                        TextColor="{StaticResource White}" />
+            </Grid>
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Grupos}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="dto:GrupoDto">
+                        <Border Padding="14"
+                                StrokeShape="RoundRectangle 14"
+                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding Nome}"
+                                       FontSize="16"
+                                       FontAttributes="Bold"
+                                       VerticalOptions="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                <Label Grid.Column="1"
+                                       Text="{Binding Membros.Count, StringFormat='{0} membros'}"
+                                       FontSize="13"
+                                       VerticalOptions="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+            <!-- Lista de Amigos -->
+            <Label Text="Amigos Conectados"
+                   FontSize="16"
+                   FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Amigos}" Spacing="8">
+                <BindableLayout.ItemTemplate>
+                    <DataTemplate x:DataType="dto:ConexaoDto">
+                        <Border Padding="14"
+                                StrokeShape="RoundRectangle 14"
+                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <Label Text="{Binding Amigo.Nome}"
+                                       FontSize="15"
+                                       FontAttributes="Bold"
+                                       VerticalOptions="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                <Label Grid.Column="1"
+                                       Text="{Binding Amigo.CodigoAmigo}"
+                                       FontSize="13"
+                                       VerticalOptions="Center"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </BindableLayout.ItemTemplate>
+            </VerticalStackLayout>
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

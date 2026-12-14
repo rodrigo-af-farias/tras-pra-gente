@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             x:Class="TrazPraGente.App.Views.MercadoPage"
+             x:DataType="vm:MercadoViewModel"
+             Title="{Binding Titulo}"
+             BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16" RowSpacing="12">
+
+        <!-- Cabeçalho + Botão Tô indo / No mercado -->
+        <Border Grid.Row="0"
+                Padding="14"
+                StrokeShape="RoundRectangle 16"
+                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="10">
+                <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
+                    <Label Text="{Binding Subtitulo}"
+                           FontSize="14"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                    <Label Text="{Binding ProgressoResumo}"
+                           FontSize="16"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                </VerticalStackLayout>
+
+                <Label Grid.Row="0" Grid.Column="1"
+                       Text="{Binding StatusTexto}"
+                       FontSize="13"
+                       FontAttributes="Bold"
+                       VerticalOptions="Center"
+                       TextColor="{StaticResource Primary}" />
+
+                <Button Grid.Row="1" Grid.ColumnSpan="2"
+                        Text="🛒 Tô indo / No mercado"
+                        IsVisible="{Binding PodeEntrarNoMercado}"
+                        Command="{Binding EstouNoMercadoCommand}"
+                        HeightRequest="48"
+                        CornerRadius="12"
+                        FontSize="15"
+                        FontAttributes="Bold"
+                        BackgroundColor="{StaticResource Warning}"
+                        TextColor="{StaticResource White}" />
+            </Grid>
+        </Border>
+
+        <Border Grid.Row="1"
+                IsVisible="{Binding HasError}"
+                StrokeShape="RoundRectangle 12"
+                Stroke="{StaticResource Danger}"
+                BackgroundColor="#1AEF4444"
+                Padding="12">
+            <Label Text="{Binding ErrorMessage}"
+                   FontSize="13"
+                   TextColor="{StaticResource Danger}" />
+        </Border>
+
+        <!-- Check-list gigante para uso com uma mão (1 toque risca item) -->
+        <CollectionView Grid.Row="2" ItemsSource="{Binding Itens}" SelectionMode="None">
+            <CollectionView.ItemTemplate>
+                <DataTemplate x:DataType="vm:MercadoItemViewModel">
+                    <Border Margin="0,0,0,10"
+                            Padding="16,14"
+                            MinimumHeightRequest="68"
+                            StrokeShape="RoundRectangle 16"
+                            Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                            BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                        <Border.Triggers>
+                            <DataTrigger TargetType="Border" Binding="{Binding Comprado}" Value="True">
+                                <Setter Property="Opacity" Value="0.65" />
+                            </DataTrigger>
+                            <DataTrigger TargetType="Border" Binding="{Binding EmFalta}" Value="True">
+                                <Setter Property="Stroke" Value="{StaticResource Warning}" />
+                            </DataTrigger>
+                        </Border.Triggers>
+                        <Border.GestureRecognizers>
+                            <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MercadoViewModel}}, Path=AlternarCompradoCommand}"
+                                                  CommandParameter="{Binding .}" />
+                        </Border.GestureRecognizers>
+
+                        <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
+                            <!-- Indicador visual grande (>= 44x44dp) -->
+                            <Border Grid.Column="0"
+                                    WidthRequest="36"
+                                    HeightRequest="36"
+                                    StrokeShape="RoundRectangle 10"
+                                    StrokeThickness="2"
+                                    Stroke="{StaticResource Primary}"
+                                    VerticalOptions="Center"
+                                    BackgroundColor="Transparent">
+                                <Border.Triggers>
+                                    <DataTrigger TargetType="Border" Binding="{Binding Comprado}" Value="True">
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Primary}" />
+                                    </DataTrigger>
+                                    <DataTrigger TargetType="Border" Binding="{Binding EmFalta}" Value="True">
+                                        <Setter Property="Stroke" Value="{StaticResource Warning}" />
+                                        <Setter Property="BackgroundColor" Value="{StaticResource Warning}" />
+                                    </DataTrigger>
+                                </Border.Triggers>
+
+                                <Label Text="✓"
+                                       IsVisible="{Binding Comprado}"
+                                       FontSize="18"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource White}"
+                                       HorizontalOptions="Center"
+                                       VerticalOptions="Center" />
+                            </Border>
+
+                            <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                                <Label Text="{Binding Descricao}"
+                                       FontSize="18"
+                                       FontAttributes="Bold"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}">
+                                    <Label.Triggers>
+                                        <DataTrigger TargetType="Label" Binding="{Binding Comprado}" Value="True">
+                                            <Setter Property="TextDecorations" Value="Strikethrough" />
+                                        </DataTrigger>
+                                    </Label.Triggers>
+                                </Label>
+
+                                <Label Text="{Binding DetalheTexto}"
+                                       IsVisible="{Binding TemDetalhe}"
+                                       FontSize="14"
+                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+
+                                <Label Text="Em falta no mercado"
+                                       IsVisible="{Binding EmFalta}"
+                                       FontSize="12"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource Warning}" />
+                            </VerticalStackLayout>
+
+                            <!-- Botão discreto "Não tinha" -->
+                            <Button Grid.Column="2"
+                                    Text="Não tinha"
+                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:MercadoViewModel}}, Path=MarcarEmFaltaCommand}"
+                                    CommandParameter="{Binding .}"
+                                    HeightRequest="44"
+                                    Padding="12,0"
+                                    CornerRadius="10"
+                                    FontSize="12"
+                                    BackgroundColor="Transparent"
+                                    BorderColor="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                    BorderWidth="1"
+                                    TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </CollectionView.ItemTemplate>
+        </CollectionView>
+
+        <!-- Botão Finalizar Compra -->
+        <Button Grid.Row="3"
+                Text="Finalizar Compra"
+                IsVisible="{Binding PodeFinalizar}"
+                IsEnabled="{Binding IsNotBusy}"
+                Command="{Binding FinalizarCompraCommand}"
+                HeightRequest="56"
+                CornerRadius="16"
+                FontSize="17"
+                FontAttributes="Bold"
+                BackgroundColor="{StaticResource Primary}"
+                TextColor="{StaticResource White}" />
+    </Grid>
+</ContentPage>

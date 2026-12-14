@@ -1,0 +1,30 @@
+using TrazPraGente.Shared.Enums;
+
+namespace TrazPraGente.Shared.DTOs;
+
+/// <summary>
+/// Representação completa de um pedido ("Traz pra Gente") com seus itens.
+/// </summary>
+public sealed record PedidoResponse
+{
+    public required Guid Id { get; init; }
+    public string? Titulo { get; init; }
+    public required Guid SolicitanteId { get; init; }
+    public required string SolicitanteNome { get; init; }
+    public Guid? DestinatarioId { get; init; }
+    public string? DestinatarioNome { get; init; }
+    public Guid? GrupoId { get; init; }
+    public string? GrupoNome { get; init; }
+    public required StatusPedido Status { get; init; }
+    public required DateTime CriadoEm { get; init; }
+    public DateTime? ConcluidoEm { get; init; }
+    public IReadOnlyList<PedidoItemDto> Itens { get; init; } = Array.Empty<PedidoItemDto>();
+}
+
+/// <summary>
+/// Requisição para alterar o status de um pedido (ex: marcar como NoMercado, Concluido ou Cancelado).
+/// </summary>
+public sealed record AtualizarStatusPedidoRequest
+{
+    public required StatusPedido Status { get; init; }
+}

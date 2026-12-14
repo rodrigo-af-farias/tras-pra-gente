@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             x:Class="TrazPraGente.App.Views.LoginPage"
+             x:DataType="vm:LoginViewModel"
+             Shell.NavBarIsVisible="False"
+             BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
+
+    <Grid RowDefinitions="*,Auto,Auto" Padding="24,48,24,36" RowSpacing="20">
+
+        <VerticalStackLayout Grid.Row="0" VerticalOptions="Center" Spacing="16">
+            <Border WidthRequest="88"
+                    HeightRequest="88"
+                    StrokeShape="RoundRectangle 24"
+                    StrokeThickness="0"
+                    BackgroundColor="{StaticResource Primary}"
+                    HorizontalOptions="Center">
+                <Label Text="🛒"
+                       FontSize="42"
+                       HorizontalOptions="Center"
+                       VerticalOptions="Center" />
+            </Border>
+
+            <Label Text="Traz pra Gente"
+                   FontSize="32"
+                   FontAttributes="Bold"
+                   HorizontalTextAlignment="Center"
+                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+            <Label Text="Peça o que precisa em 3 toques e risque a lista do mercado ao vivo."
+                   FontSize="16"
+                   HorizontalTextAlignment="Center"
+                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+        </VerticalStackLayout>
+
+        <Border Grid.Row="1"
+                IsVisible="{Binding HasError}"
+                StrokeShape="RoundRectangle 12"
+                Stroke="{StaticResource Danger}"
+                BackgroundColor="#1AEF4444"
+                Padding="14">
+            <Label Text="{Binding ErrorMessage}"
+                   FontSize="14"
+                   TextColor="{StaticResource Danger}"
+                   HorizontalTextAlignment="Center" />
+        </Border>
+
+        <VerticalStackLayout Grid.Row="2" Spacing="12">
+            <ActivityIndicator IsRunning="{Binding IsBusy}"
+                               IsVisible="{Binding IsBusy}"
+                               Color="{StaticResource Primary}"
+                               HorizontalOptions="Center" />
+
+            <Button Text="Continuar com Apple"
+                    IsVisible="{Binding MostrarBotaoApple}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Command="{Binding EntrarComAppleCommand}"
+                    HeightRequest="54"
+                    CornerRadius="14"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource Black}, Dark={StaticResource White}}"
+                    TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Black}}" />
+
+            <Button Text="Continuar com Google"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Command="{Binding EntrarComGoogleCommand}"
+                    HeightRequest="54"
+                    CornerRadius="14"
+                    FontSize="16"
+                    FontAttributes="Bold"
+                    BackgroundColor="{StaticResource Primary}"
+                    TextColor="{StaticResource White}" />
+        </VerticalStackLayout>
+    </Grid>
+</ContentPage>
