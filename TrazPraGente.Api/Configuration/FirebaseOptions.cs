@@ -11,7 +11,12 @@ public sealed class FirebaseOptions
 
     /// <summary>
     /// Caminho opcional para o arquivo JSON da conta de serviço do Firebase Admin SDK.
-    /// Em produção, prefira a variável de ambiente GOOGLE_APPLICATION_CREDENTIALS ou Secret no Azure.
     /// </summary>
     public string? CredentialsPath { get; set; }
+
+    /// <summary>
+    /// Conteúdo JSON (ou Base64 do JSON) da conta de serviço do Firebase Admin SDK.
+    /// Ideal para configurar diretamente em Environment Variables no Azure App Service.
+    /// </summary>
+    public string? CredentialsJson { get; set; }
 }

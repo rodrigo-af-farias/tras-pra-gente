@@ -1,6 +1,11 @@
 #if ANDROID || IOS
 using Plugin.Firebase.Auth;
 #endif
+#if ANDROID
+using TrazPraGente.App.Platforms.Android;
+#elif IOS
+using TrazPraGente.App.Platforms.iOS;
+#endif
 
 namespace TrazPraGente.App.Services;
 
@@ -23,8 +28,16 @@ public sealed class FirebaseAuthService : IFirebaseAuthService
 
     public async Task<AuthUserInfo> SignInWithGoogleAsync(CancellationToken cancellationToken = default)
     {
-        // Plugin.Firebase.Auth 5.x delega a obtenção do credential/ID token do Google ao fluxo OAuth nativo
-        // (configurado após adicionar google-services.json / GoogleService-Info.plist na Fase 5).
+#if ANDROID
+        var authResult = await GoogleSignInHelper.SignInWithGoogleAsync(cancellationToken);
+        var firebaseUser = authResult.User
+            ?? throw new InvalidOperationException("Não foi possível obter os dados do usuário autenticado.");
+
+        return new AuthUserInfo(
+            firebaseUser.Uid,
+            string.IsNullOrWhiteSpace(firebaseUser.DisplayName) ? "Usuário" : firebaseUser.DisplayName,
+            firebaseUser.Email);
+#else
         if (Auth.CurrentUser is not null)
         {
             return CurrentUser!;
@@ -32,31 +45,21 @@ public sealed class FirebaseAuthService : IFirebaseAuthService
 
         await Task.CompletedTask;
         throw new InvalidOperationException(
-            "Configure o google-services.json (Android) / GoogleService-Info.plist (iOS) e o Web Client ID do Google no Firebase Console para concluir o login.");
+            "Para login com Google no iOS, utilize 'Continuar com Apple' ou adicione o SDK nativo GoogleSignIn no build macOS.");
+#endif
     }
 
     public async Task<AuthUserInfo> SignInWithAppleAsync(CancellationToken cancellationToken = default)
     {
 #if IOS
-        var result = await AppleSignInAuthenticator.AuthenticateAsync(new AppleSignInAuthenticator.Options
-        {
-            IncludeEmailScope = true,
-            IncludeFullNameScope = true
-        });
+        var authResult = await AppleSignInHelper.SignInWithAppleAsync(cancellationToken);
+        var firebaseUser = authResult.User
+            ?? throw new InvalidOperationException("Não foi possível obter os dados do usuário Apple.");
 
-        if (string.IsNullOrWhiteSpace(result?.IdToken))
-        {
-            throw new InvalidOperationException("Não foi possível obter o token de autenticação da Apple.");
-        }
-
-        // Após configurar GoogleService-Info.plist na Fase 5, trocar o IdToken da Apple por credencial Firebase.
-        if (Auth.CurrentUser is not null)
-        {
-            return CurrentUser!;
-        }
-
-        throw new InvalidOperationException(
-            "Token Apple obtido. Configure o GoogleService-Info.plist (Fase 5) para vincular ao Firebase Auth.");
+        return new AuthUserInfo(
+            firebaseUser.Uid,
+            string.IsNullOrWhiteSpace(firebaseUser.DisplayName) ? "Usuário Apple" : firebaseUser.DisplayName,
+            firebaseUser.Email);
 #else
         await Task.CompletedTask;
         throw new PlatformNotSupportedException("Sign in with Apple está disponível apenas no iOS.");
@@ -74,7 +77,13 @@ public sealed class FirebaseAuthService : IFirebaseAuthService
         return tokenResult?.Token;
     }
 
-    public Task SignOutAsync() => Auth.SignOutAsync();
+    public async Task SignOutAsync()
+    {
+#if ANDROID
+        await GoogleSignInHelper.SignOutGoogleAsync();
+#endif
+        await Auth.SignOutAsync();
+    }
 #else
     private AuthUserInfo? _desktopUser;
 

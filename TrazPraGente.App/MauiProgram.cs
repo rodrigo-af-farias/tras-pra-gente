@@ -1,5 +1,6 @@
 using CommunityToolkit.Maui;
 using Microsoft.Extensions.Logging;
+using Microsoft.Maui.LifecycleEvents;
 using TrazPraGente.App.Services;
 using TrazPraGente.App.ViewModels;
 using TrazPraGente.App.Views;
@@ -14,6 +15,21 @@ public static class MauiProgram
         builder
             .UseMauiApp<App>()
             .UseMauiCommunityToolkit()
+            .ConfigureLifecycleEvents(events =>
+            {
+#if ANDROID
+                events.AddAndroid(android => android.OnCreate((activity, _) =>
+                    Plugin.Firebase.Core.Platforms.Android.CrossFirebase.Initialize(
+                        activity,
+                        () => Platform.CurrentActivity ?? activity)));
+#elif IOS
+                events.AddiOS(iOS => iOS.FinishedLaunching((_, _) =>
+                {
+                    Plugin.Firebase.Core.Platforms.iOS.CrossFirebase.Initialize();
+                    return false;
+                }));
+#endif
+            })
             .ConfigureFonts(fonts =>
             {
                 fonts.AddFont("OpenSans-Regular.ttf", "OpenSansRegular");

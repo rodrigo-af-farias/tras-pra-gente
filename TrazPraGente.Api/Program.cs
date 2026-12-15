@@ -28,7 +28,25 @@ var firebaseOptions = builder.Configuration
 
 if (FirebaseApp.DefaultInstance is null)
 {
-    if (!string.IsNullOrWhiteSpace(firebaseOptions.CredentialsPath) && File.Exists(firebaseOptions.CredentialsPath))
+    if (!string.IsNullOrWhiteSpace(firebaseOptions.CredentialsJson))
+    {
+        var rawJson = firebaseOptions.CredentialsJson.Trim();
+        if (!rawJson.StartsWith('{'))
+        {
+            rawJson = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(rawJson));
+        }
+
+        var credential = CredentialFactory
+            .FromJson<ServiceAccountCredential>(rawJson)
+            .ToGoogleCredential();
+
+        FirebaseApp.Create(new AppOptions
+        {
+            Credential = credential,
+            ProjectId = string.IsNullOrWhiteSpace(firebaseOptions.ProjectId) ? null : firebaseOptions.ProjectId
+        });
+    }
+    else if (!string.IsNullOrWhiteSpace(firebaseOptions.CredentialsPath) && File.Exists(firebaseOptions.CredentialsPath))
     {
         var credential = CredentialFactory
             .FromFile<ServiceAccountCredential>(firebaseOptions.CredentialsPath)

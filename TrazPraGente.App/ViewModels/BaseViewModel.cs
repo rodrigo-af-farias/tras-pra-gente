@@ -37,6 +37,10 @@ public abstract partial class BaseViewModel : ObservableObject
         {
             ErrorMessage = ex.Message;
         }
+        catch (InvalidOperationException ex)
+        {
+            ErrorMessage = ex.Message;
+        }
         catch (PlatformNotSupportedException ex)
         {
             ErrorMessage = ex.Message;
