@@ -61,7 +61,7 @@ public static class MauiProgram
             var httpClient = new HttpClient(handler)
             {
                 BaseAddress = new Uri(AppConfiguration.ApiBaseUrl),
-                Timeout = TimeSpan.FromSeconds(25)
+                Timeout = TimeSpan.FromSeconds(75)
             };
 
             return new ApiService(httpClient);

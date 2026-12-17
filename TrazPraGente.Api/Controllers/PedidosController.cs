@@ -37,31 +37,25 @@ public sealed class PedidosController(
         if (request.DestinatarioId.HasValue)
         {
             var destinatarioId = request.DestinatarioId.Value;
-            if (destinatarioId == meuId)
+            if (destinatarioId != meuId)
             {
-                return BadRequest(new ProblemDetails
-                {
-                    Title = "Destinatário inválido",
-                    Detail = "Não é possível criar um pedido 1-para-1 para si mesmo."
-                });
-            }
+                var conectado = await dbContext.Conexoes
+                    .AsNoTracking()
+                    .AnyAsync(
+                        c => c.Status == StatusConexao.Aceito
+                          && ((c.UsuarioOrigemId == meuId && c.UsuarioDestinoId == destinatarioId)
+                           || (c.UsuarioDestinoId == meuId && c.UsuarioOrigemId == destinatarioId)),
+                        cancellationToken);
 
-            var conectado = await dbContext.Conexoes
-                .AsNoTracking()
-                .AnyAsync(
-                    c => c.Status == StatusConexao.Aceito
-                      && ((c.UsuarioOrigemId == meuId && c.UsuarioDestinoId == destinatarioId)
-                       || (c.UsuarioDestinoId == meuId && c.UsuarioOrigemId == destinatarioId)),
-                    cancellationToken);
-
-            if (!conectado)
-            {
-                return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+                if (!conectado)
                 {
-                    Status = StatusCodes.Status403Forbidden,
-                    Title = "Sem vínculo de amizade",
-                    Detail = "Você só pode enviar pedidos para amigos com conexão aceita."
-                });
+                    return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
+                    {
+                        Status = StatusCodes.Status403Forbidden,
+                        Title = "Sem vínculo de amizade",
+                        Detail = "Você só pode enviar pedidos para amigos com conexão aceita."
+                    });
+                }
             }
         }
         else if (request.GrupoId.HasValue)

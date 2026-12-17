@@ -52,7 +52,9 @@ public sealed class ItemRascunho(string descricao, string? quantidade, string? o
     public bool TemResumoSecundario => !string.IsNullOrWhiteSpace(ResumoSecundario);
 }
 
-public sealed partial class NovoPedidoViewModel(IApiService apiService) : BaseViewModel
+public sealed partial class NovoPedidoViewModel(
+    IApiService apiService,
+    IUserSessionService sessionService) : BaseViewModel
 {
     public event Action? SolicitarFocoItem;
 
@@ -99,6 +101,12 @@ public sealed partial class NovoPedidoViewModel(IApiService apiService) : BaseVi
 
             Destinos.Clear();
 
+            if (sessionService.UsuarioAtual is null)
+            {
+                var perfil = await apiService.ObterPerfilAtualAsync();
+                sessionService.DefinirUsuario(perfil);
+            }
+
             foreach (var grupo in gruposTask.Result)
             {
                 Destinos.Add(new DestinoPedidoOption(
@@ -115,6 +123,15 @@ public sealed partial class NovoPedidoViewModel(IApiService apiService) : BaseVi
                     conexao.Amigo.Nome,
                     ehGrupo: false,
                     conexao.Amigo.CodigoAmigo));
+            }
+
+            if (sessionService.UsuarioAtual is { } usuarioAtual)
+            {
+                Destinos.Add(new DestinoPedidoOption(
+                    usuarioAtual.Id,
+                    "Para mim",
+                    ehGrupo: false,
+                    "Minha lista"));
             }
 
             if (Destinos.Count > 0 && DestinoSelecionado is null)

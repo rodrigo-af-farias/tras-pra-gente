@@ -78,7 +78,7 @@ public static class GoogleSignInHelper
             return;
         }
 
-        if (resultCode == Result.Canceled || data is null)
+        if (data is null)
         {
             _idTokenTcs.TrySetException(new InvalidOperationException("Login com Google cancelado."));
             return;
@@ -100,9 +100,13 @@ public static class GoogleSignInHelper
         }
         catch (ApiException ex)
         {
-            var detalhe = ex.StatusCode == 10
-                ? "Erro de configuração SHA-1 no Firebase Console (Developer Error 10). Cadastre a impressão digital SHA-1 do seu dispositivo/debug no Firebase."
-                : $"Falha no Google Sign-In (código {ex.StatusCode}).";
+            var detalhe = ex.StatusCode switch
+            {
+                12501 => "Login com Google cancelado.",
+                10 => "Erro de configuração SHA-1 no Firebase Console (código 10). Cadastre o SHA-1 de debug no Firebase Console e aguarde 1 minuto.",
+                12500 => "Erro de configuração OAuth no Firebase/Google Cloud (código 12500). Verifique o e-mail de suporte na Tela de Consentimento OAuth.",
+                _ => $"Falha no Google Sign-In (código {ex.StatusCode}: {ex.Message})."
+            };
 
             _idTokenTcs.TrySetException(new InvalidOperationException(detalhe, ex));
         }

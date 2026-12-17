@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "430933091192-lg1c0pbk611e09nklabo58ccl8cjb8ct.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.trazpragente.app",
+            "certificate_hash": "8e98611ea4c0aa4f39d88ae4e1cd8c9f02d0a94d"
+          }
+        },
+        {
           "client_id": "430933091192-0i631g0kmnbud44hdeeirojuqlfljo3t.apps.googleusercontent.com",
           "client_type": 3
         }
@@ -29,6 +37,13 @@
             {
               "client_id": "430933091192-0i631g0kmnbud44hdeeirojuqlfljo3t.apps.googleusercontent.com",
               "client_type": 3
+            },
+            {
+              "client_id": "430933091192-8pen4fnpqe8cb2lfvkb2g1afb3blprsf.apps.googleusercontent.com",
+              "client_type": 2,
+              "ios_info": {
+                "bundle_id": "com.trazpragente.app"
+              }
             }
           ]
         }

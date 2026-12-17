@@ -126,18 +126,35 @@ public sealed class ApiService(HttpClient httpClient) : IApiService
 
     private static async Task<HttpResponseMessage> ExecuteWithNetworkGuardAsync(Func<Task<HttpResponseMessage>> action)
     {
-        try
+        for (var attempt = 1; attempt <= 2; attempt++)
         {
-            return await action();
+            try
+            {
+                return await action();
+            }
+            catch (HttpRequestException) when (attempt == 1)
+            {
+                await Task.Delay(1500);
+            }
+            catch (IOException) when (attempt == 1)
+            {
+                await Task.Delay(1500);
+            }
+            catch (HttpRequestException)
+            {
+                throw new ApiException("Sem conexão com o servidor. Verifique sua internet e tente novamente.");
+            }
+            catch (IOException)
+            {
+                throw new ApiException("A conexão com o servidor foi interrompida enquanto ele iniciava. Tente novamente.");
+            }
+            catch (TaskCanceledException)
+            {
+                throw new ApiException("O servidor demorou para responder (acordando o banco gratuito). Toque novamente.");
+            }
         }
-        catch (HttpRequestException)
-        {
-            throw new ApiException("Sem conexão com o servidor. Verifique sua internet e tente novamente.");
-        }
-        catch (TaskCanceledException)
-        {
-            throw new ApiException("A requisição demorou demais para responder. Tente novamente.");
-        }
+
+        throw new ApiException("Sem conexão com o servidor. Tente novamente.");
     }
 
     private static async Task EnsureSuccessAsync(HttpResponseMessage response, CancellationToken cancellationToken)
