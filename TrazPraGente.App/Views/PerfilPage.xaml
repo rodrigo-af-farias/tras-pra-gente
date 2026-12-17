@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             x:Class="TrazPraGente.App.Views.PerfilPage"
+             x:DataType="vm:PerfilViewModel"
+             Title="Minha Conta"
+             BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
+
+    <ScrollView Padding="16">
+        <VerticalStackLayout Spacing="16">
+
+            <!-- Cartão de perfil -->
+            <Border Padding="18"
+                    StrokeShape="RoundRectangle 16"
+                    Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                <VerticalStackLayout Spacing="6">
+                    <Label Text="{Binding Nome}"
+                           FontSize="22"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                    <Label Text="{Binding Email}"
+                           FontSize="14"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+
+                    <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" ColumnSpacing="10">
+                        <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                            <Label Text="{Binding CodigoAmigo}"
+                                   FontSize="16"
+                                   FontAttributes="Bold"
+                                   TextColor="{StaticResource Primary}" />
+                            <Label Text="{Binding PlanoTexto}"
+                                   FontSize="12"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                        </VerticalStackLayout>
+
+                        <Button Grid.Column="1"
+                                Text="Copiar código"
+                                Command="{Binding CopiarCodigoCommand}"
+                                HeightRequest="44"
+                                Padding="14,0"
+                                CornerRadius="10"
+                                FontSize="13"
+                                FontAttributes="Bold"
+                                BackgroundColor="{StaticResource PrimaryLight}"
+                                TextColor="{StaticResource PrimaryDarkText}" />
+                    </Grid>
+                </VerticalStackLayout>
+            </Border>
+
+            <Border IsVisible="{Binding TemMensagemSucesso}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{StaticResource Success}"
+                    BackgroundColor="#1A10B981"
+                    Padding="12">
+                <Label Text="{Binding MensagemSucesso}" FontSize="13" TextColor="{StaticResource PrimaryDark}" />
+            </Border>
+
+            <Border IsVisible="{Binding HasError}"
+                    StrokeShape="RoundRectangle 12"
+                    Stroke="{StaticResource Danger}"
+                    BackgroundColor="#1AEF4444"
+                    Padding="12">
+                <Label Text="{Binding ErrorMessage}" FontSize="13" TextColor="{StaticResource Danger}" />
+            </Border>
+
+            <!-- Atalho: Histórico de Compras -->
+            <Border Padding="16"
+                    StrokeShape="RoundRectangle 16"
+                    Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding AbrirHistoricoCommand}" />
+                </Border.GestureRecognizers>
+
+                <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="12">
+                    <Label Grid.Column="0" Text="🧾" FontSize="24" VerticalOptions="Center" />
+                    <VerticalStackLayout Grid.Column="1" VerticalOptions="Center" Spacing="2">
+                        <Label Text="Histórico de compras"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        <Label Text="Ver listas já finalizadas e itens comprados"
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                    </VerticalStackLayout>
+                    <Label Grid.Column="2"
+                           Text="›"
+                           FontSize="24"
+                           VerticalOptions="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                </Grid>
+            </Border>
+
+            <!-- Aparência / Tema -->
+            <Label Text="Aparência do aplicativo"
+                   FontSize="15"
+                   FontAttributes="Bold"
+                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+            <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="Automático"
+                        Command="{Binding SelecionarTemaCommand}"
+                        CommandParameter="sistema"
+                        HeightRequest="46"
+                        CornerRadius="12"
+                        FontSize="13"
+                        FontAttributes="Bold"
+                        BackgroundColor="{Binding SistemaBg}"
+                        TextColor="{Binding SistemaTextColor}" />
+
+                <Button Grid.Column="1"
+                        Text="Claro"
+                        Command="{Binding SelecionarTemaCommand}"
+                        CommandParameter="claro"
+                        HeightRequest="46"
+                        CornerRadius="12"
+                        FontSize="13"
+                        FontAttributes="Bold"
+                        BackgroundColor="{Binding ClaroBg}"
+                        TextColor="{Binding ClaroTextColor}" />
+
+                <Button Grid.Column="2"
+                        Text="Escuro"
+                        Command="{Binding SelecionarTemaCommand}"
+                        CommandParameter="escuro"
+                        HeightRequest="46"
+                        CornerRadius="12"
+                        FontSize="13"
+                        FontAttributes="Bold"
+                        BackgroundColor="{Binding EscuroBg}"
+                        TextColor="{Binding EscuroTextColor}" />
+            </Grid>
+
+            <!-- Sair da conta -->
+            <Button Text="Sair da conta"
+                    Command="{Binding SairCommand}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Margin="0,12,0,0"
+                    HeightRequest="50"
+                    CornerRadius="14"
+                    FontSize="15"
+                    FontAttributes="Bold"
+                    BackgroundColor="Transparent"
+                    BorderColor="{StaticResource Danger}"
+                    BorderWidth="1"
+                    TextColor="{StaticResource Danger}" />
+
+        </VerticalStackLayout>
+    </ScrollView>
+</ContentPage>

@@ -16,12 +16,26 @@ public partial class MercadoPage : ContentPage
     protected override async void OnAppearing()
     {
         base.OnAppearing();
-        await _viewModel.InicializarAsync();
+        try
+        {
+            await _viewModel.InicializarAsync();
+        }
+        catch
+        {
+            // Evita crash em lifecycle async void.
+        }
     }
 
     protected override async void OnDisappearing()
     {
         base.OnDisappearing();
-        await _viewModel.EncerrarAsync();
+        try
+        {
+            await _viewModel.EncerrarAsync();
+        }
+        catch
+        {
+            // Evita crash em lifecycle async void.
+        }
     }
 }

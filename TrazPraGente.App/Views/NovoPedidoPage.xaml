@@ -3,6 +3,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
              x:Class="TrazPraGente.App.Views.NovoPedidoPage"
+             x:Name="ThisPage"
              x:DataType="vm:NovoPedidoViewModel"
              Title="Novo Traz pra Gente"
              BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
@@ -17,75 +18,58 @@
                        FontAttributes="Bold"
                        TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
 
-                <CollectionView ItemsSource="{Binding Destinos}"
-                                ItemsLayout="HorizontalList"
-                                HeightRequest="74"
-                                SelectionMode="None">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="vm:DestinoPedidoOption">
-                            <Border Margin="0,0,10,0"
-                                    Padding="14,10"
-                                    MinimumWidthRequest="130"
-                                    StrokeShape="RoundRectangle 14"
-                                    StrokeThickness="2"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-                                <Border.Triggers>
-                                    <DataTrigger TargetType="Border" Binding="{Binding Selecionado}" Value="True">
-                                        <Setter Property="Stroke" Value="{StaticResource Primary}" />
-                                        <Setter Property="BackgroundColor" Value="{StaticResource PrimaryLight}" />
-                                    </DataTrigger>
-                                    <DataTrigger TargetType="Border" Binding="{Binding Selecionado}" Value="False">
-                                        <Setter Property="Stroke" Value="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}" />
-                                    </DataTrigger>
-                                </Border.Triggers>
-                                <Border.GestureRecognizers>
-                                    <TapGestureRecognizer Command="{Binding Source={RelativeSource AncestorType={x:Type vm:NovoPedidoViewModel}}, Path=SelecionarDestinoCommand}"
-                                                          CommandParameter="{Binding .}" />
-                                </Border.GestureRecognizers>
+                <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                    <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Destinos}" Spacing="10">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="vm:DestinoPedidoOption">
+                                <Border Padding="14,10"
+                                        MinimumWidthRequest="130"
+                                        HeightRequest="66"
+                                        StrokeShape="RoundRectangle 14"
+                                        StrokeThickness="2"
+                                        Stroke="{Binding CardStroke}"
+                                        BackgroundColor="{Binding CardBackgroundColor}">
+                                    <Border.GestureRecognizers>
+                                        <TapGestureRecognizer Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.SelecionarDestinoCommand}"
+                                                              CommandParameter="{Binding .}" />
+                                    </Border.GestureRecognizers>
 
-                                <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                                    <Label Text="{Binding Nome}"
-                                           FontSize="15"
-                                           FontAttributes="Bold"
-                                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}">
-                                        <Label.Triggers>
-                                            <DataTrigger TargetType="Label" Binding="{Binding Selecionado}" Value="True">
-                                                <Setter Property="TextColor" Value="{StaticResource PrimaryDarkText}" />
-                                            </DataTrigger>
-                                        </Label.Triggers>
-                                    </Label>
-                                    <Label Text="{Binding Subtitulo}"
-                                           FontSize="12"
-                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
-                                </VerticalStackLayout>
-                            </Border>
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                                    <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                        <Label Text="{Binding Nome}"
+                                               FontSize="15"
+                                               FontAttributes="Bold"
+                                               TextColor="{Binding CardTitleColor}" />
+                                        <Label Text="{Binding Subtitulo}"
+                                               FontSize="12"
+                                               TextColor="{Binding CardSubtitleColor}" />
+                                    </VerticalStackLayout>
+                                </Border>
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
 
                 <!-- 2. Chips rápidos de título -->
-                <CollectionView ItemsSource="{Binding TitulosSugeridos}"
-                                ItemsLayout="HorizontalList"
-                                HeightRequest="44"
-                                SelectionMode="None">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="x:String">
-                            <Button Text="{Binding .}"
-                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:NovoPedidoViewModel}}, Path=SelecionarTituloRapidoCommand}"
-                                    CommandParameter="{Binding .}"
-                                    Margin="0,0,8,0"
-                                    HeightRequest="44"
-                                    Padding="16,0"
-                                    CornerRadius="22"
-                                    FontSize="13"
-                                    FontAttributes="Bold"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}"
-                                    BorderColor="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
-                                    BorderWidth="1"
-                                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                    <HorizontalStackLayout BindableLayout.ItemsSource="{Binding TitulosSugeridos}" Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Text="{Binding .}"
+                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.SelecionarTituloRapidoCommand}"
+                                        CommandParameter="{Binding .}"
+                                        HeightRequest="44"
+                                        Padding="16,0"
+                                        CornerRadius="22"
+                                        FontSize="13"
+                                        FontAttributes="Bold"
+                                        BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}"
+                                        BorderColor="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                        BorderWidth="1"
+                                        TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
 
                 <Entry Placeholder="Título opcional (ex: Padaria, Mercado)"
                        Text="{Binding Titulo}"
@@ -138,25 +122,23 @@
                 </Border>
 
                 <!-- Chips de itens recorrentes -->
-                <CollectionView ItemsSource="{Binding ItensRecorrentes}"
-                                ItemsLayout="HorizontalList"
-                                HeightRequest="44"
-                                SelectionMode="None">
-                    <CollectionView.ItemTemplate>
-                        <DataTemplate x:DataType="x:String">
-                            <Button Text="{Binding ., StringFormat='+ {0}'}"
-                                    Command="{Binding Source={RelativeSource AncestorType={x:Type vm:NovoPedidoViewModel}}, Path=AdicionarItemRecorrenteCommand}"
-                                    CommandParameter="{Binding .}"
-                                    Margin="0,0,8,0"
-                                    HeightRequest="44"
-                                    Padding="14,0"
-                                    CornerRadius="22"
-                                    FontSize="13"
-                                    BackgroundColor="{StaticResource PrimaryLight}"
-                                    TextColor="{StaticResource PrimaryDarkText}" />
-                        </DataTemplate>
-                    </CollectionView.ItemTemplate>
-                </CollectionView>
+                <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
+                    <HorizontalStackLayout BindableLayout.ItemsSource="{Binding ItensRecorrentes}" Spacing="8">
+                        <BindableLayout.ItemTemplate>
+                            <DataTemplate x:DataType="x:String">
+                                <Button Text="{Binding ., StringFormat='+ {0}'}"
+                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.AdicionarItemRecorrenteCommand}"
+                                        CommandParameter="{Binding .}"
+                                        HeightRequest="44"
+                                        Padding="14,0"
+                                        CornerRadius="22"
+                                        FontSize="13"
+                                        BackgroundColor="{StaticResource PrimaryLight}"
+                                        TextColor="{StaticResource PrimaryDarkText}" />
+                            </DataTemplate>
+                        </BindableLayout.ItemTemplate>
+                    </HorizontalStackLayout>
+                </ScrollView>
 
                 <Border IsVisible="{Binding HasError}"
                         StrokeShape="RoundRectangle 12"
@@ -190,7 +172,7 @@
 
                                     <Button Grid.Column="1"
                                             Text="✕"
-                                            Command="{Binding Source={RelativeSource AncestorType={x:Type vm:NovoPedidoViewModel}}, Path=RemoverItemCommand}"
+                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RemoverItemCommand}"
                                             CommandParameter="{Binding .}"
                                             WidthRequest="44"
                                             HeightRequest="44"

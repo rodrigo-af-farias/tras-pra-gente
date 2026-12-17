@@ -21,7 +21,29 @@ public sealed partial class DestinoPedidoOption(
     public string Icone => EhGrupo ? "👥" : "👤";
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(CardBackgroundColor))]
+    [NotifyPropertyChangedFor(nameof(CardStroke))]
+    [NotifyPropertyChangedFor(nameof(CardTitleColor))]
+    [NotifyPropertyChangedFor(nameof(CardSubtitleColor))]
     private bool _selecionado;
+
+    private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
+
+    public Color CardBackgroundColor => Selecionado
+        ? Color.FromArgb("#D1FAE5")
+        : (IsDark ? Color.FromArgb("#1E293B") : Colors.White);
+
+    public Brush CardStroke => new SolidColorBrush(Selecionado
+        ? Color.FromArgb("#10B981")
+        : (IsDark ? Color.FromArgb("#334155") : Color.FromArgb("#E2E8F0")));
+
+    public Color CardTitleColor => Selecionado
+        ? Color.FromArgb("#064E3B")
+        : (IsDark ? Color.FromArgb("#F8FAFC") : Color.FromArgb("#0F172A"));
+
+    public Color CardSubtitleColor => Selecionado
+        ? Color.FromArgb("#065F46")
+        : (IsDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B"));
 }
 
 public sealed class ItemRascunho(string descricao, string? quantidade, string? observacao)
@@ -92,24 +114,48 @@ public sealed partial class NovoPedidoViewModel(
     [RelayCommand]
     private async Task CarregarDestinosAsync()
     {
+        // Mostra e seleciona "Para mim" imediatamente (0ms) se já houver usuário em sessão.
+        if (Destinos.Count == 0 && sessionService.UsuarioAtual is { } usuarioEmCache)
+        {
+            var paraMimInicial = new DestinoPedidoOption(
+                usuarioEmCache.Id,
+                "Para mim",
+                ehGrupo: false,
+                "Minha lista");
+            Destinos.Add(paraMimInicial);
+            SelecionarDestino(paraMimInicial);
+        }
+
         await RunSafeAsync(async () =>
         {
-            var gruposTask = apiService.ListarGruposAsync();
-            var conexoesTask = apiService.ListarConexoesAsync();
-
-            await Task.WhenAll(gruposTask, conexoesTask);
-
-            Destinos.Clear();
-
             if (sessionService.UsuarioAtual is null)
             {
                 var perfil = await apiService.ObterPerfilAtualAsync();
                 sessionService.DefinirUsuario(perfil);
             }
 
+            var gruposTask = apiService.ListarGruposAsync();
+            var conexoesTask = apiService.ListarConexoesAsync();
+
+            await Task.WhenAll(gruposTask, conexoesTask);
+
+            var selecionadoAnteriorId = DestinoSelecionado?.Id;
+            var selecionadoAnteriorGrupo = DestinoSelecionado?.EhGrupo;
+
+            var novosDestinos = new List<DestinoPedidoOption>();
+
+            if (sessionService.UsuarioAtual is { } usuarioAtual)
+            {
+                novosDestinos.Add(new DestinoPedidoOption(
+                    usuarioAtual.Id,
+                    "Para mim",
+                    ehGrupo: false,
+                    "Minha lista"));
+            }
+
             foreach (var grupo in gruposTask.Result)
             {
-                Destinos.Add(new DestinoPedidoOption(
+                novosDestinos.Add(new DestinoPedidoOption(
                     grupo.Id,
                     grupo.Nome,
                     ehGrupo: true,
@@ -118,27 +164,35 @@ public sealed partial class NovoPedidoViewModel(
 
             foreach (var conexao in conexoesTask.Result.Where(c => c.Status == StatusConexao.Aceito))
             {
-                Destinos.Add(new DestinoPedidoOption(
+                novosDestinos.Add(new DestinoPedidoOption(
                     conexao.Amigo.Id,
                     conexao.Amigo.Nome,
                     ehGrupo: false,
                     conexao.Amigo.CodigoAmigo));
             }
 
-            if (sessionService.UsuarioAtual is { } usuarioAtual)
+            await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                Destinos.Add(new DestinoPedidoOption(
-                    usuarioAtual.Id,
-                    "Para mim",
-                    ehGrupo: false,
-                    "Minha lista"));
-            }
+                Destinos.Clear();
+                foreach (var d in novosDestinos)
+                {
+                    Destinos.Add(d);
+                }
 
-            if (Destinos.Count > 0 && DestinoSelecionado is null)
-            {
-                SelecionarDestino(Destinos[0]);
-            }
-        });
+                var restaurado = selecionadoAnteriorId.HasValue
+                    ? Destinos.FirstOrDefault(d => d.Id == selecionadoAnteriorId.Value && d.EhGrupo == selecionadoAnteriorGrupo)
+                    : null;
+
+                if (restaurado is not null)
+                {
+                    SelecionarDestino(restaurado);
+                }
+                else if (Destinos.Count > 0)
+                {
+                    SelecionarDestino(Destinos[0]);
+                }
+            });
+        }, showBusy: false);
     }
 
     [RelayCommand]

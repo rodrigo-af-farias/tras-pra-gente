@@ -96,8 +96,10 @@ Para não engessar o app apenas a moradores da mesma casa, o modelo permite envi
 - Toda leitura ou escrita em `Pedidos`, `PedidoItens`, `Grupos` e `Conexoes` deve validar no backend se o usuário autenticado é participante (`SolicitanteId`, `DestinatarioId` ou membro de `GrupoId`).
 
 ## 6. Fluxo das 5 Telas do MVP (.NET MAUI)
+> **Documentação viva detalhada (regras de negócio, endpoints, infraestrutura Azure/Firebase e CI/CD):** consulte sempre `FUNCIONAMENTO_E_INFRA.md`.
+
 1. **LoginPage:** Logo + frase curta + botão nativo (`Continuar com Google` no Android; `Continuar com Apple` e `Google` no iOS). Primeiro login cria usuário e gera `CodigoAmigo` automaticamente.
-2. **HomePage ("Radar do Dia"):** Duas abas: `"Pra eu trazer"` (recebidos) e `"Meus pedidos"` (enviados). Botão fixo no rodapé `+ Novo Traz pra Gente`. Ícone no topo para Amigos/Grupos.
-3. **NovoPedidoPage:** Carrossel horizontal com amigos recentes e grupos -> Chips rápidos de título (`Padaria`, `Mercado`, `Farmácia`, `Churrasco`) -> Input contínuo com foco automático (`Enter` adiciona item e limpa campo) + chips de itens recorrentes -> Botão verde `Enviar Pedido`.
+2. **HomePage ("Radar do Dia"):** Duas abas: `"Pra eu trazer"` (recebidos + listas pessoais) e `"Meus pedidos"` (enviados). Botão fixo no rodapé `+ Novo Traz pra Gente`. Ícone no topo para Amigos/Grupos.
+3. **NovoPedidoPage:** Carrossel horizontal com grupos, amigos aceitos e **`Para mim (Minha lista)`** -> Chips rápidos de título (`Padaria`, `Mercado`, `Farmácia`, `Churrasco`) -> Input contínuo com foco automático (`Enter` adiciona item e limpa campo) + chips de itens recorrentes -> Botão verde `Enviar Pedido`.
 4. **MercadoPage (Check-list ao vivo):** Botão de status `Tô indo / No mercado` (notifica solicitante) -> Lista com linhas grandes para uso com uma mão -> Toque risca item e atualiza via SignalR na tela do solicitante -> Botão discreto `Não tinha` (`EmFalta = true`) -> Botão `Finalizar Compra`.
 5. **AmigosPage:** Cartão com `CodigoAmigo` e botão `Convidar no WhatsApp` -> Busca por código -> Lista de Grupos e botão `+ Criar Grupo`.

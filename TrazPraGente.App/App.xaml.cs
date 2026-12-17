@@ -1,16 +1,17 @@
-﻿using Microsoft.Extensions.DependencyInjection;
+using TrazPraGente.App.Services;
 
 namespace TrazPraGente.App;
 
 public partial class App : Application
 {
-	public App()
-	{
-		InitializeComponent();
-	}
+    public App(IThemeService themeService)
+    {
+        InitializeComponent();
+        themeService.AplicarTemaSalvo();
+    }
 
-	protected override Window CreateWindow(IActivationState? activationState)
-	{
-		return new Window(new AppShell());
-	}
+    protected override Window CreateWindow(IActivationState? activationState)
+    {
+        return new Window(new AppShell());
+    }
 }

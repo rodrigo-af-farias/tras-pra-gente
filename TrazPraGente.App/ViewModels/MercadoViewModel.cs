@@ -1,6 +1,7 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using TrazPraGente.App.Services;
 using TrazPraGente.Shared.DTOs;
 using TrazPraGente.Shared.Enums;
@@ -16,16 +17,43 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto) : Observable
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Pendente))]
+    [NotifyPropertyChangedFor(nameof(CardOpacity))]
+    [NotifyPropertyChangedFor(nameof(CardStroke))]
+    [NotifyPropertyChangedFor(nameof(CheckStroke))]
+    [NotifyPropertyChangedFor(nameof(CheckBackground))]
+    [NotifyPropertyChangedFor(nameof(DescricaoDecorations))]
     private bool _comprado = dto.Comprado;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Pendente))]
+    [NotifyPropertyChangedFor(nameof(CardStroke))]
+    [NotifyPropertyChangedFor(nameof(CheckStroke))]
+    [NotifyPropertyChangedFor(nameof(CheckBackground))]
     private bool _emFalta = dto.EmFalta;
 
     [ObservableProperty]
     private string? _compradoPorNome = dto.CompradoPorNome;
 
     public bool Pendente => !Comprado && !EmFalta;
+    public double CardOpacity => Comprado ? 0.65 : 1.0;
+
+    private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
+
+    public Brush CardStroke => new SolidColorBrush(EmFalta
+        ? Color.FromArgb("#F59E0B")
+        : (IsDark ? Color.FromArgb("#334155") : Color.FromArgb("#E2E8F0")));
+
+    public Brush CheckStroke => new SolidColorBrush(EmFalta
+        ? Color.FromArgb("#F59E0B")
+        : Color.FromArgb("#10B981"));
+
+    public Color CheckBackground => Comprado
+        ? Color.FromArgb("#10B981")
+        : (EmFalta ? Color.FromArgb("#F59E0B") : Colors.Transparent);
+
+    public TextDecorations DescricaoDecorations => Comprado
+        ? TextDecorations.Strikethrough
+        : TextDecorations.None;
 
     public string DetalheTexto
     {
@@ -55,6 +83,7 @@ public sealed partial class MercadoViewModel(
     ISignalRService signalRService) : BaseViewModel
 {
     private Guid _pedidoId;
+    private bool _apareceu;
 
     [ObservableProperty]
     private string _pedidoIdTexto = string.Empty;
@@ -92,11 +121,16 @@ public sealed partial class MercadoViewModel(
         if (Guid.TryParse(value, out var parsed))
         {
             _pedidoId = parsed;
+            if (_apareceu)
+            {
+                _ = InicializarAsync();
+            }
         }
     }
 
     public async Task InicializarAsync()
     {
+        _apareceu = true;
         if (_pedidoId == Guid.Empty)
         {
             return;
@@ -273,7 +307,15 @@ public sealed partial class MercadoViewModel(
                 new AtualizarStatusPedidoRequest { Status = StatusPedido.Concluido });
 
             Status = atualizado.Status;
-            await Shell.Current.GoToAsync("..");
+            WeakReferenceMessenger.Default.Send(new PedidoEncerradoMessage(_pedidoId));
+
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                if (Shell.Current is not null)
+                {
+                    await Shell.Current.GoToAsync("..");
+                }
+            });
         });
     }
 

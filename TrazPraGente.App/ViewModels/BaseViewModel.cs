@@ -45,8 +45,12 @@ public abstract partial class BaseViewModel : ObservableObject
         {
             ErrorMessage = ex.Message;
         }
-        catch (Exception)
+        catch (Exception ex)
         {
+#if ANDROID
+            Android.Util.Log.Error("TrazPraGente", ex.ToString());
+#endif
+            System.Diagnostics.Debug.WriteLine(ex);
             ErrorMessage = "Ocorreu um erro inesperado. Tente novamente.";
         }
         finally

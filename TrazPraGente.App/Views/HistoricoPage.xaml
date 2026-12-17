@@ -1,0 +1,91 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             x:Class="TrazPraGente.App.Views.HistoricoPage"
+             x:Name="ThisPage"
+             x:DataType="vm:HistoricoViewModel"
+             Title="Histórico de Compras"
+             BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
+
+    <Grid RowDefinitions="Auto,*" Padding="16" RowSpacing="12">
+        <Border Grid.Row="0"
+                IsVisible="{Binding HasError}"
+                StrokeShape="RoundRectangle 12"
+                Stroke="{StaticResource Danger}"
+                BackgroundColor="#1AEF4444"
+                Padding="12">
+            <Label Text="{Binding ErrorMessage}" FontSize="13" TextColor="{StaticResource Danger}" />
+        </Border>
+
+        <ScrollView Grid.Row="1">
+            <Grid>
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   IsVisible="{Binding IsBusy}"
+                                   Color="{StaticResource Primary}"
+                                   VerticalOptions="Center"
+                                   HorizontalOptions="Center" />
+
+                <VerticalStackLayout IsVisible="{Binding SemHistorico}"
+                                     VerticalOptions="Center"
+                                     HorizontalOptions="Center"
+                                     Padding="24,48"
+                                     Spacing="8">
+                    <Label Text="🧾" FontSize="44" HorizontalTextAlignment="Center" />
+                    <Label Text="Nenhuma compra finalizada ainda"
+                           FontSize="17"
+                           FontAttributes="Bold"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                    <Label Text="As listas concluídas aparecerão aqui."
+                           FontSize="14"
+                           HorizontalTextAlignment="Center"
+                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                </VerticalStackLayout>
+
+                <VerticalStackLayout IsVisible="{Binding TemHistorico}"
+                                     BindableLayout.ItemsSource="{Binding Concluidos}"
+                                     Spacing="10">
+                    <BindableLayout.ItemTemplate>
+                        <DataTemplate x:DataType="vm:HistoricoPedidoItem">
+                            <Border Padding="16"
+                                    StrokeShape="RoundRectangle 16"
+                                    Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                                <Border.GestureRecognizers>
+                                    <TapGestureRecognizer Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.AbrirDetalhesCommand}"
+                                                          CommandParameter="{Binding .}" />
+                                </Border.GestureRecognizers>
+
+                                <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="4" ColumnSpacing="8">
+                                    <Label Grid.Row="0" Grid.Column="0"
+                                           Text="{Binding TituloExibicao}"
+                                           FontSize="17"
+                                           FontAttributes="Bold"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                                    <Label Grid.Row="0" Grid.Column="1"
+                                           Text="{Binding DataTexto}"
+                                           FontSize="12"
+                                           VerticalOptions="Center"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+
+                                    <Label Grid.Row="1" Grid.ColumnSpan="2"
+                                           Text="{Binding Contexto}"
+                                           FontSize="13"
+                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+
+                                    <Label Grid.Row="2" Grid.ColumnSpan="2"
+                                           Text="{Binding ResumoItens}"
+                                           FontSize="13"
+                                           FontAttributes="Bold"
+                                           TextColor="{StaticResource Primary}" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </BindableLayout.ItemTemplate>
+                </VerticalStackLayout>
+            </Grid>
+        </ScrollView>
+    </Grid>
+</ContentPage>

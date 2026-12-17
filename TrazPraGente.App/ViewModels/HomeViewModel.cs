@@ -1,12 +1,15 @@
 using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
+using CommunityToolkit.Mvvm.Messaging;
 using TrazPraGente.App.Services;
 using TrazPraGente.App.Views;
 using TrazPraGente.Shared.DTOs;
 using TrazPraGente.Shared.Enums;
 
 namespace TrazPraGente.App.ViewModels;
+
+public sealed record PedidoEncerradoMessage(Guid PedidoId);
 
 public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
 {
@@ -20,6 +23,8 @@ public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
     public int ItensComprados => Pedido.Itens.Count(i => i.Comprado);
     public string ProgressoTexto => $"{ItensComprados}/{TotalItens} itens";
     public bool IsNoMercado => Pedido.Status == StatusPedido.NoMercado;
+    public Color StatusBadgeBackground => IsNoMercado ? Color.FromArgb("#F59E0B") : Color.FromArgb("#D1FAE5");
+    public Color StatusBadgeTextColor => IsNoMercado ? Colors.White : Color.FromArgb("#064E3B");
     public string StatusBadge => Pedido.Status switch
     {
         StatusPedido.Aberto => "Aberto",
@@ -35,9 +40,26 @@ public sealed partial class HomeViewModel(
     IUserSessionService sessionService,
     ISignalRService signalRService) : BaseViewModel
 {
+    private IReadOnlyList<PedidoResponse>? _cacheRecebidos;
+    private IReadOnlyList<PedidoResponse>? _cacheEnviados;
+    private bool _estaVisivel;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAbaMeusPedidos))]
+    [NotifyPropertyChangedFor(nameof(AbaRecebidosBackground))]
+    [NotifyPropertyChangedFor(nameof(AbaRecebidosTextColor))]
+    [NotifyPropertyChangedFor(nameof(AbaEnviadosBackground))]
+    [NotifyPropertyChangedFor(nameof(AbaEnviadosTextColor))]
     private bool _isAbaPraEuTrazer = true;
+
+    private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
+    private static Color InactiveTabBg => IsDark ? Color.FromArgb("#1E293B") : Colors.White;
+    private static Color InactiveTabText => IsDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B");
+
+    public Color AbaRecebidosBackground => IsAbaPraEuTrazer ? Color.FromArgb("#10B981") : InactiveTabBg;
+    public Color AbaRecebidosTextColor => IsAbaPraEuTrazer ? Colors.White : InactiveTabText;
+    public Color AbaEnviadosBackground => IsAbaMeusPedidos ? Color.FromArgb("#10B981") : InactiveTabBg;
+    public Color AbaEnviadosTextColor => IsAbaMeusPedidos ? Colors.White : InactiveTabText;
 
     [ObservableProperty]
     private bool _isRefreshing;
@@ -53,6 +75,14 @@ public sealed partial class HomeViewModel(
 
     public void InicializarTempoReal()
     {
+        _estaVisivel = true;
+
+        WeakReferenceMessenger.Default.Unregister<PedidoEncerradoMessage>(this);
+        WeakReferenceMessenger.Default.Register<PedidoEncerradoMessage>(this, (_, msg) =>
+        {
+            RemoverPedidoLocal(msg.PedidoId);
+        });
+
         signalRService.NovoPedidoRecebido -= OnNovoPedidoRecebido;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
         signalRService.NovoPedidoRecebido += OnNovoPedidoRecebido;
@@ -68,43 +98,113 @@ public sealed partial class HomeViewModel(
 
     public void EncerrarTempoReal()
     {
+        _estaVisivel = false;
         signalRService.NovoPedidoRecebido -= OnNovoPedidoRecebido;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
+    }
+
+    private void RemoverPedidoLocal(Guid pedidoId)
+    {
+        if (_cacheRecebidos is not null)
+        {
+            _cacheRecebidos = _cacheRecebidos.Where(p => p.Id != pedidoId).ToList();
+        }
+
+        if (_cacheEnviados is not null)
+        {
+            _cacheEnviados = _cacheEnviados.Where(p => p.Id != pedidoId).ToList();
+        }
+
+        if (!_estaVisivel)
+        {
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            var existente = Pedidos.FirstOrDefault(p => p.Id == pedidoId);
+            if (existente is not null)
+            {
+                Pedidos.Remove(existente);
+                OnPropertyChanged(nameof(TemPedidos));
+                OnPropertyChanged(nameof(SemPedidos));
+            }
+        });
+    }
+
+    private void AplicarListaNaTela(IReadOnlyList<PedidoResponse> lista, bool abaRecebidos)
+    {
+        if (!_estaVisivel)
+        {
+            return;
+        }
+
+        Pedidos.Clear();
+        foreach (var pedido in lista)
+        {
+            Pedidos.Add(new PedidoCardItem(pedido, abaRecebidos));
+        }
+
+        OnPropertyChanged(nameof(TemPedidos));
+        OnPropertyChanged(nameof(SemPedidos));
     }
 
     [RelayCommand]
     private async Task CarregarPedidosAsync()
     {
+        var abaAtual = IsAbaPraEuTrazer;
+        var cacheAtual = abaAtual ? _cacheRecebidos : _cacheEnviados;
+        if (cacheAtual is not null && !IsRefreshing)
+        {
+            AplicarListaNaTela(cacheAtual, abaAtual);
+        }
+
         await RunSafeAsync(async () =>
         {
-            var lista = IsAbaPraEuTrazer
+            var lista = abaAtual
                 ? await apiService.ListarPedidosRecebidosAsync()
                 : await apiService.ListarPedidosEnviadosAsync();
 
-            Pedidos.Clear();
-            foreach (var pedido in lista)
+            if (abaAtual)
             {
-                Pedidos.Add(new PedidoCardItem(pedido, IsAbaPraEuTrazer));
+                _cacheRecebidos = lista;
+            }
+            else
+            {
+                _cacheEnviados = lista;
             }
 
-            OnPropertyChanged(nameof(TemPedidos));
-            OnPropertyChanged(nameof(SemPedidos));
-        }, showBusy: !IsRefreshing);
+            if (IsAbaPraEuTrazer == abaAtual)
+            {
+                await MainThread.InvokeOnMainThreadAsync(() => AplicarListaNaTela(lista, abaAtual));
+            }
+        }, showBusy: !IsRefreshing && cacheAtual is null);
 
         IsRefreshing = false;
     }
 
     [RelayCommand]
-    private async Task SelecionarAbaAsync(string aba)
+    private void SelecionarAba(string aba)
     {
         var querRecebidos = string.Equals(aba, "recebidos", StringComparison.OrdinalIgnoreCase);
-        if (IsAbaPraEuTrazer == querRecebidos && Pedidos.Count > 0)
+        if (IsAbaPraEuTrazer == querRecebidos)
         {
             return;
         }
 
         IsAbaPraEuTrazer = querRecebidos;
-        await CarregarPedidosAsync();
+
+        var cache = querRecebidos ? _cacheRecebidos : _cacheEnviados;
+        if (cache is not null)
+        {
+            AplicarListaNaTela(cache, querRecebidos);
+        }
+        else
+        {
+            AplicarListaNaTela(Array.Empty<PedidoResponse>(), querRecebidos);
+        }
+
+        _ = CarregarPedidosAsync();
     }
 
     [RelayCommand]
@@ -114,9 +214,12 @@ public sealed partial class HomeViewModel(
     private Task AbrirAmigosAsync() => Shell.Current.GoToAsync(nameof(AmigosPage));
 
     [RelayCommand]
+    private Task AbrirPerfilAsync() => Shell.Current.GoToAsync(nameof(PerfilPage));
+
+    [RelayCommand]
     private Task AbrirMercadoAsync(PedidoCardItem? item)
     {
-        if (item is null)
+        if (item is null || IsBusy || Shell.Current is null)
         {
             return Task.CompletedTask;
         }
@@ -128,5 +231,13 @@ public sealed partial class HomeViewModel(
         => MainThread.BeginInvokeOnMainThread(async () => await CarregarPedidosAsync());
 
     private void OnStatusPedidoAtualizado(PedidoStatusAtualizadoEvent evento)
-        => MainThread.BeginInvokeOnMainThread(async () => await CarregarPedidosAsync());
+        => MainThread.BeginInvokeOnMainThread(async () =>
+        {
+            if (evento.Status is StatusPedido.Concluido or StatusPedido.Cancelado)
+            {
+                RemoverPedidoLocal(evento.PedidoId);
+            }
+
+            await CarregarPedidosAsync();
+        });
 }

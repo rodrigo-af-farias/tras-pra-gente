@@ -1,0 +1,90 @@
+# DOCUMENTAÇÃO FUNCIONAL E INFRAESTRUTURA — Traz pra Gente
+
+> Este documento é a fonte de verdade do funcionamento atual do aplicativo, regras de negócio, endpoints da API e infraestrutura em nuvem. Atualize-o sempre que uma funcionalidade ou fluxo for alterado.
+
+---
+
+## 1. Fluxos e Regras de Negócio do App
+
+O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máximo 3 toques):
+1. **Para mim (`Minha lista`):** o usuário cria uma lista de compras pessoal (`DestinatarioId == SolicitanteId`). Não exige conexão de amizade e aparece tanto em **"Pra eu trazer"** quanto em **"Meus pedidos"** para o usuário riscar no mercado.
+2. **1-para-1 (Amigo):** pedido enviado para um amigo com conexão `Aceito` (`DestinatarioId != SolicitanteId`). Aparece em **"Meus pedidos"** do solicitante e em **"Pra eu trazer"** do destinatário.
+3. **Grupo (ex: "Casa", "Churrasco"):** pedido enviado para um grupo do qual o solicitante é membro (`GrupoId != null`). Aparece em **"Meus pedidos"** do solicitante e em **"Pra eu trazer"** dos demais membros do grupo.
+
+---
+
+## 2. As 5 Telas do Aplicativo Mobile (`.NET MAUI` — `.NET 10`)
+
+1. **`LoginPage` (`Views/LoginPage.xaml` + `LoginViewModel`):**
+   - **Android:** botão **Continuar com Google** (`GoogleSignInHelper` nativo -> troca `IdToken` no `FirebaseAuth.Instance`).
+   - **iOS:** botão **Continuar com Apple** (`AppleSignInHelper` via `AppleSignInAuthenticator` + `OAuthProvider("apple.com")`) + **Continuar com Google**.
+   - Ao autenticar, chama `POST /api/usuarios/sincronizar` (cria usuário e gera `CodigoAmigo` único no primeiro acesso), registra token FCM (`PushService`), conecta SignalR (`SignalRService`) e navega para `//HomePage`.
+   - Ao reabrir o app com sessão ativa, `VerificarSessaoAsync` sincroniza automaticamente e vai direto para `//HomePage`.
+
+2. **`HomePage` — "Radar do Dia" (`Views/HomePage.xaml` + `HomeViewModel`):**
+   - **Aba `Pra eu trazer`:** chama `GET /api/pedidos/recebidos` (pedidos direcionados a mim — inclusive *"Para mim"* — ou a grupos dos quais participo).
+   - **Aba `Meus pedidos`:** chama `GET /api/pedidos/enviados` (pedidos criados por mim).
+   - Atualiza automaticamente ao vivo via SignalR (`NovoPedidoRecebido` e `StatusPedidoAtualizado`).
+   - Botão superior **`👥 Amigos`** abre `AmigosPage`; botão fixo no rodapé **`+ Novo Traz pra Gente`** abre `NovoPedidoPage`; toque em qualquer card abre `MercadoPage`.
+
+3. **`NovoPedidoPage` (`Views/NovoPedidoPage.xaml` + `NovoPedidoViewModel`):**
+   - Carrossel horizontal **Para quem?**: lista Grupos, Amigos aceitos e sempre inclui **`Para mim (Minha lista)`** (auto-selecionado se não houver outro destino).
+   - Chips rápidos de título (`Padaria`, `Mercado`, `Farmácia`, `Churrasco`) + campo de título opcional.
+   - Input contínuo de itens (`Enter` adiciona e retorna foco automático) + quantidade/observação opcionais + chips de itens recorrentes (`Pão de sal`, `Leite`, `Café`, `Manteiga`, `Carvão`, `Gelo`, `Água`).
+   - Botão verde **`Enviar Pedido`** chama `POST /api/pedidos` e retorna para `HomePage`.
+
+4. **`MercadoPage` — Check-list ao vivo (`Views/MercadoPage.xaml` + `MercadoViewModel`):**
+   - Conecta ao grupo SignalR `pedido:{pedidoId}` para sincronização instantânea entre solicitante e comprador.
+   - Botão **`🛒 Tô indo / No mercado`**: muda status para `NoMercado` (envia SignalR + Push FCM ao solicitante).
+   - Linhas grandes (`MinimumHeightRequest="68"`) para uso com uma mão: **1 toque** risca/desrisca o item (`Comprado`) com atualização otimista + `PATCH /api/pedidos/{pedidoId}/itens/{itemId}`.
+   - Botão discreto **`Não tinha`**: marca `EmFalta = true` (destacando o item em âmbar).
+   - Botão **`Finalizar Compra`**: muda status para `Concluido` (envia SignalR + Push FCM com resumo de comprados/em falta) e retorna.
+
+5. **`AmigosPage` (`Views/AmigosPage.xaml` + `AmigosViewModel`):**
+   - Cartão verde com o `CodigoAmigo` do usuário (ex: `RODRIGO#123`) + botões **Copiar** e **Convidar no WhatsApp**.
+   - Campo para adicionar amigo por `CodigoAmigo` (`POST /api/conexoes/solicitar`).
+   - Lista de **Solicitações Pendentes** com botões **Aceitar** / **Recusar**.
+   - Criação e listagem de **Grupos** (`POST /api/grupos`) e lista de **Amigos Conectados**.
+
+6. **`PerfilPage` — "Minha Conta" (`Views/PerfilPage.xaml` + `PerfilViewModel`):**
+   - Acessível tocando no nome do usuário no cabeçalho da `HomePage`.
+   - Exibe nome, e-mail, `CodigoAmigo` (com cópia rápida) e plano (`Free`/`Pro`).
+   - Seletor de **Aparência** (`Automático` / `Claro` / `Escuro`), persistido via `ThemeService` (`Preferences`) e aplicado automaticamente na abertura do app.
+   - Atalho para **Histórico de compras** (`HistoricoPage`) e botão **Sair da conta** (`SignOutAsync` + desconexão do SignalR).
+
+7. **`HistoricoPage` (`Views/HistoricoPage.xaml` + `HistoricoViewModel`):**
+   - Consulta `GET /api/pedidos/recebidos?incluirConcluidos=true` e `GET /api/pedidos/enviados?incluirConcluidos=true`, filtra `StatusPedido.Concluido`, deduplica (para listas *"Para mim"*) e ordena por `ConcluidoEm` mais recente.
+   - Tocar em uma compra concluída abre a `MercadoPage` em modo leitura com os itens comprados e em falta.
+
+---
+
+## 3. Backend API (`TrazPraGente.Api` — `.NET 10`)
+
+- **Segurança SaaS Multi-Tenant:**
+  - Todos os endpoints de negócio exigem `[Authorize]` com JWT validado pelo Firebase (`https://securetoken.google.com/traz-pra-gente`).
+  - `ICurrentUserService` resolve o usuário exclusivamente pela claim `user_id`/`sub` do JWT.
+  - Rate Limiting nativo (.NET 10): **100 req/min** por usuário autenticado (ou IP em rotas anônimas), retornando `429 Too Many Requests`.
+- **Endpoints Principais:**
+  - `GET /health` *(anônimo)*: retorna status da API e testa conectividade real com o banco via `CanConnectAsync()`.
+  - `UsuariosController` (`/api/usuarios`): `POST sincronizar`, `GET me`, `PUT me/fcm-token`.
+  - `ConexoesController` (`/api/conexoes`): `GET`, `POST solicitar`, `PUT {id}/responder`, `DELETE {id}`.
+  - `GruposController` (`/api/grupos`): `GET`, `GET {id}`, `POST`, `POST {id}/membros`, `DELETE {id}/membros/{usuarioId}`.
+  - `PedidosController` (`/api/pedidos`): `POST`, `GET recebidos`, `GET enviados`, `GET {id}`, `PATCH {id}/status`, `PATCH {pedidoId}/itens/{itemId}`.
+- **Tempo Real & Push:**
+  - Hub SignalR self-hosted: `/hubs/pedidos` (`EntrarNoPedido`, `SairDoPedido`; eventos `ItemAtualizado`, `StatusPedidoAtualizado`, `NovoPedidoRecebido`).
+  - Push FCM (`FcmPushService`): dispara notificações em `novo_pedido`, `no_mercado` e `pedido_concluido`, limpando tokens expirados automaticamente.
+
+---
+
+## 4. Infraestrutura em Produção (Orçamento Zero / Free Tier)
+
+| Componente | Serviço / Plano | Identificador / Configuração |
+| :--- | :--- | :--- |
+| **Banco de Dados** | Azure SQL Database (**Free Offer**, `Overage billing: Disabled` / Auto-pause) | Servidor: `sql-trazpragente-prd` (`Brazil South`) / Banco: `traz-pra-gente` |
+| **API + SignalR** | Azure App Service (**Free F1**, Linux, `.NET 10 LTS`) | App: `api-trazpragente-prd` — `https://api-trazpragente-prd-h5bgfga2d5hcaff8.westus2-01.azurewebsites.net` |
+| **Segredos no Azure** | App Service > Environment variables | `ConnectionStrings:DefaultConnection` (`SQLAzure`), `Firebase__ProjectId` (`traz-pra-gente`), `Firebase__CredentialsJson` (Base64 da Service Account) |
+| **Auth + Push** | Firebase (**Plano Spark Gratuito**) | Projeto: `traz-pra-gente` / Pacote Android & Bundle iOS: `com.trazpragente.app` |
+| **CI/CD API** | GitHub Actions (OIDC, `SCM Basic Auth: Off`) | `.github/workflows/main_api-trazpragente-prd.yml` (deploy automático na `main`) |
+| **CI/CD Mobile** | GitHub Actions | `.github/workflows/build-maui.yml` (Android automático em `ubuntu-latest`; iOS sob demanda em `macos-latest`) |
+
+> **Resiliência Free Tier no App Mobile:** `HttpClient.Timeout` configurado em **75 segundos** com **1 retry automático** em erros transitórios de socket (`ApiService.cs`), absorvendo o tempo de *cold start* do Azure App Service F1 e do Azure SQL Serverless.

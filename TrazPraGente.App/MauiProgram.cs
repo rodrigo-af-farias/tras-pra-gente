@@ -45,6 +45,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<IUserSessionService, UserSessionService>();
         builder.Services.AddSingleton<ISignalRService, SignalRService>();
         builder.Services.AddSingleton<IPushService, PushService>();
+        builder.Services.AddSingleton<IThemeService, ThemeService>();
         builder.Services.AddTransient<AuthenticatedHttpHandler>();
 
         builder.Services.AddSingleton<IApiService>(sp =>
@@ -73,6 +74,8 @@ public static class MauiProgram
         builder.Services.AddTransient<NovoPedidoViewModel>();
         builder.Services.AddTransient<MercadoViewModel>();
         builder.Services.AddTransient<AmigosViewModel>();
+        builder.Services.AddTransient<PerfilViewModel>();
+        builder.Services.AddTransient<HistoricoViewModel>();
 
         // Pages
         builder.Services.AddTransient<LoginPage>();
@@ -80,6 +83,8 @@ public static class MauiProgram
         builder.Services.AddTransient<NovoPedidoPage>();
         builder.Services.AddTransient<MercadoPage>();
         builder.Services.AddTransient<AmigosPage>();
+        builder.Services.AddTransient<PerfilPage>();
+        builder.Services.AddTransient<HistoricoPage>();
 
         return builder.Build();
     }
