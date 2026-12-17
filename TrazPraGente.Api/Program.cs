@@ -184,7 +184,29 @@ app.UseAuthentication();
 app.UseRateLimiter();
 app.UseAuthorization();
 
-app.MapGet("/health", () => Results.Ok(new { status = "healthy", utcNow = DateTime.UtcNow }))
+app.MapGet("/health", async (AppDbContext dbContext, CancellationToken cancellationToken) =>
+    {
+        bool databaseConnected;
+        try
+        {
+            databaseConnected = await dbContext.Database.CanConnectAsync(cancellationToken);
+        }
+        catch
+        {
+            databaseConnected = false;
+        }
+
+        var payload = new
+        {
+            status = databaseConnected ? "healthy" : "degraded",
+            database = databaseConnected ? "connected" : "unavailable",
+            utcNow = DateTime.UtcNow
+        };
+
+        return databaseConnected
+            ? Results.Ok(payload)
+            : Results.Json(payload, statusCode: StatusCodes.Status503ServiceUnavailable);
+    })
     .AllowAnonymous();
 
 app.MapControllers();
