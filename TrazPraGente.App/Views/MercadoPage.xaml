@@ -41,7 +41,7 @@
                         HeightRequest="48"
                         StrokeShape="RoundRectangle 12"
                         StrokeThickness="0"
-                        BackgroundColor="{StaticResource ActionTeal}">
+                        BackgroundColor="{AppThemeBinding Light={StaticResource ActionSecondaryLight}, Dark={StaticResource ActionSecondaryDark}}">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Command="{Binding EstouNoMercadoCommand}" />
                     </Border.GestureRecognizers>

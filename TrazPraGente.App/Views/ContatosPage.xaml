@@ -136,9 +136,9 @@
                                     StrokeShape="RoundRectangle 18"
                                     StrokeThickness="0"
                                     HorizontalOptions="Center"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource IconTealBgLight}, Dark={StaticResource IconTealBgDark}}">
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource IconNeutralBgLight}, Dark={StaticResource IconNeutralBgDark}}">
                                 <Path Data="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"
-                                      Fill="{AppThemeBinding Light={StaticResource IconTealFgLightBrush}, Dark={StaticResource IconTealFgDarkBrush}}"
+                                      Fill="{AppThemeBinding Light={StaticResource IconNeutralFgLightBrush}, Dark={StaticResource IconNeutralFgDarkBrush}}"
                                       Aspect="Uniform"
                                       WidthRequest="32"
                                       HeightRequest="32"
@@ -228,9 +228,9 @@
                                     StrokeShape="RoundRectangle 18"
                                     StrokeThickness="0"
                                     HorizontalOptions="Center"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource IconTealBgLight}, Dark={StaticResource IconTealBgDark}}">
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource IconNeutralBgLight}, Dark={StaticResource IconNeutralBgDark}}">
                                 <Path Data="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z"
-                                      Fill="{AppThemeBinding Light={StaticResource IconTealFgLightBrush}, Dark={StaticResource IconTealFgDarkBrush}}"
+                                      Fill="{AppThemeBinding Light={StaticResource IconNeutralFgLightBrush}, Dark={StaticResource IconNeutralFgDarkBrush}}"
                                       Aspect="Uniform"
                                       WidthRequest="32"
                                       HeightRequest="32"

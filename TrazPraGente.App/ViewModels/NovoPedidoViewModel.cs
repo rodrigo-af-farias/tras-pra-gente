@@ -31,23 +31,23 @@ public sealed partial class DestinoPedidoOption(
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
 
     public Brush IconBrush => new SolidColorBrush(Selecionado
-        ? (IsDark ? Color.FromArgb("#FB923C") : Color.FromArgb("#EA580C"))
-        : (IsDark ? Color.FromArgb("#2DD4BF") : Color.FromArgb("#0D9488")));
+        ? (IsDark ? Color.FromArgb("#E07A47") : Color.FromArgb("#C2591A"))
+        : (IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#52525B")));
 
     public Color CardBackgroundColor => Selecionado
-        ? (IsDark ? Color.FromArgb("#2D160B") : Color.FromArgb("#FFEDD5"))
+        ? (IsDark ? Color.FromArgb("#28170F") : Color.FromArgb("#FDECE0"))
         : (IsDark ? Color.FromArgb("#1E1E1E") : Colors.White);
 
     public Brush CardStroke => new SolidColorBrush(Selecionado
-        ? (IsDark ? Color.FromArgb("#EA580C") : Color.FromArgb("#F97316"))
+        ? (IsDark ? Color.FromArgb("#B8501A") : Color.FromArgb("#C85A17"))
         : (IsDark ? Color.FromArgb("#2E2E32") : Color.FromArgb("#E4E4E7")));
 
     public Color CardTitleColor => Selecionado
-        ? (IsDark ? Color.FromArgb("#FDBA74") : Color.FromArgb("#9A3412"))
+        ? (IsDark ? Color.FromArgb("#F5C4A8") : Color.FromArgb("#7C320C"))
         : (IsDark ? Color.FromArgb("#F4F4F5") : Color.FromArgb("#18181B"));
 
     public Color CardSubtitleColor => Selecionado
-        ? (IsDark ? Color.FromArgb("#FB923C") : Color.FromArgb("#C2410C"))
+        ? (IsDark ? Color.FromArgb("#E07A47") : Color.FromArgb("#9A4212"))
         : (IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A"));
 }
 

@@ -87,11 +87,11 @@
                                                             StrokeShape="RoundRectangle 8"
                                                             StrokeThickness="0"
                                                             VerticalOptions="Center"
-                                                            BackgroundColor="{AppThemeBinding Light={StaticResource IconTealBgLight}, Dark={StaticResource IconTealBgDark}}">
+                                                            BackgroundColor="{AppThemeBinding Light={StaticResource IconNeutralBgLight}, Dark={StaticResource IconNeutralBgDark}}">
                                                         <Label Text="Criador"
                                                                FontSize="11"
                                                                FontAttributes="Bold"
-                                                               TextColor="{AppThemeBinding Light={StaticResource IconTealFgLight}, Dark={StaticResource IconTealFgDark}}" />
+                                                               TextColor="{AppThemeBinding Light={StaticResource IconNeutralFgLight}, Dark={StaticResource IconNeutralFgDark}}" />
                                                     </Border>
                                                 </HorizontalStackLayout>
                                                 <Label Text="{Binding CodigoContato}"

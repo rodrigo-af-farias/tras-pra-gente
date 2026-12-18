@@ -38,7 +38,7 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto) : Observable
     public double CardOpacity => Comprado ? 0.65 : 1.0;
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
-    private static Color BrandAccent => IsDark ? Color.FromArgb("#EA580C") : Color.FromArgb("#F97316");
+    private static Color BrandAccent => IsDark ? Color.FromArgb("#B8501A") : Color.FromArgb("#C85A17");
 
     public Brush CardStroke => new SolidColorBrush(EmFalta
         ? Color.FromArgb("#F59E0B")
@@ -126,7 +126,7 @@ public sealed partial class MercadoViewModel(
         StatusPedido.Recusado or StatusPedido.Cancelado => Color.FromArgb("#EF4444"),
         StatusPedido.NoMercado => Color.FromArgb("#F59E0B"),
         StatusPedido.Concluido => Color.FromArgb("#16A34A"),
-        _ => Color.FromArgb("#EA580C")
+        _ => Color.FromArgb("#C2591A")
     };
 
     public string StatusTexto => Status switch

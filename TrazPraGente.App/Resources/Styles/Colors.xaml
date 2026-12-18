@@ -3,12 +3,13 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Cores da Marca (Traz pra Gente — Laranja Quente) -->
-    <Color x:Key="Primary">#EA580C</Color>
-    <Color x:Key="PrimaryLightMode">#F97316</Color>
-    <Color x:Key="PrimaryDark">#C2410C</Color>
-    <Color x:Key="PrimaryLight">#FFEDD5</Color>
-    <Color x:Key="PrimaryDarkText">#9A3412</Color>
+    <!-- Cores da Marca (Traz pra Gente — Terracota nos botões + Laranja vivo na abertura/ícone) -->
+    <Color x:Key="BrandIconOrange">#EA580C</Color>
+    <Color x:Key="Primary">#C2591A</Color>
+    <Color x:Key="PrimaryLightMode">#C85A17</Color>
+    <Color x:Key="PrimaryDark">#9A4212</Color>
+    <Color x:Key="PrimaryLight">#FDECE0</Color>
+    <Color x:Key="PrimaryDarkText">#7C320C</Color>
     <Color x:Key="Secondary">#3B82F6</Color>
     <Color x:Key="SecondaryDarkText">#93C5FD</Color>
     <Color x:Key="Tertiary">#F59E0B</Color>
@@ -17,18 +18,19 @@
     <Color x:Key="Success">#16A34A</Color>
     <Color x:Key="Warning">#D97706</Color>
     <Color x:Key="Danger">#EF4444</Color>
-    <Color x:Key="ActionTeal">#0F766E</Color>
+    <Color x:Key="ActionSecondaryLight">#27272A</Color>
+    <Color x:Key="ActionSecondaryDark">#3F3F46</Color>
 
-    <!-- Paleta Harmônica de Ícones (Light / Dark) -->
+    <!-- Paleta Harmônica de Ícones (Light / Dark — Laranja + Âmbar + Grafite Neutro) -->
     <Color x:Key="IconOrangeBgLight">#FFEDD5</Color>
     <Color x:Key="IconOrangeBgDark">#2D160B</Color>
     <Color x:Key="IconOrangeFgLight">#EA580C</Color>
     <Color x:Key="IconOrangeFgDark">#FB923C</Color>
 
-    <Color x:Key="IconTealBgLight">#CCFBF1</Color>
-    <Color x:Key="IconTealBgDark">#0F2928</Color>
-    <Color x:Key="IconTealFgLight">#0D9488</Color>
-    <Color x:Key="IconTealFgDark">#2DD4BF</Color>
+    <Color x:Key="IconNeutralBgLight">#E4E4E7</Color>
+    <Color x:Key="IconNeutralBgDark">#27272A</Color>
+    <Color x:Key="IconNeutralFgLight">#52525B</Color>
+    <Color x:Key="IconNeutralFgDark">#D4D4D8</Color>
 
     <Color x:Key="IconAmberBgLight">#FEF3C7</Color>
     <Color x:Key="IconAmberBgDark">#2E2209</Color>
@@ -71,8 +73,8 @@
 
     <SolidColorBrush x:Key="IconOrangeFgLightBrush" Color="{StaticResource IconOrangeFgLight}"/>
     <SolidColorBrush x:Key="IconOrangeFgDarkBrush" Color="{StaticResource IconOrangeFgDark}"/>
-    <SolidColorBrush x:Key="IconTealFgLightBrush" Color="{StaticResource IconTealFgLight}"/>
-    <SolidColorBrush x:Key="IconTealFgDarkBrush" Color="{StaticResource IconTealFgDark}"/>
+    <SolidColorBrush x:Key="IconNeutralFgLightBrush" Color="{StaticResource IconNeutralFgLight}"/>
+    <SolidColorBrush x:Key="IconNeutralFgDarkBrush" Color="{StaticResource IconNeutralFgDark}"/>
     <SolidColorBrush x:Key="IconAmberFgLightBrush" Color="{StaticResource IconAmberFgLight}"/>
     <SolidColorBrush x:Key="IconAmberFgDarkBrush" Color="{StaticResource IconAmberFgDark}"/>
 
