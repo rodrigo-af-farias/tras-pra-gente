@@ -15,6 +15,7 @@ public interface IApiService
     Task<UsuarioDto> SincronizarUsuarioAsync(SincronizarUsuarioRequest request, CancellationToken cancellationToken = default);
     Task<UsuarioDto> ObterPerfilAtualAsync(CancellationToken cancellationToken = default);
     Task AtualizarFcmTokenAsync(string fcmToken, CancellationToken cancellationToken = default);
+    Task<string> TestarPushAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ConexaoDto>> ListarConexoesAsync(CancellationToken cancellationToken = default);
     Task<ConexaoDto> SolicitarConexaoAsync(string codigoContato, CancellationToken cancellationToken = default);
@@ -53,6 +54,27 @@ public sealed class ApiService(HttpClient httpClient) : IApiService
 
     public Task AtualizarFcmTokenAsync(string fcmToken, CancellationToken cancellationToken = default)
         => SendAsync(() => httpClient.PutAsJsonAsync("api/usuarios/me/fcm-token", new AtualizarFcmTokenRequest { FcmToken = fcmToken }, JsonOptions, cancellationToken), cancellationToken);
+
+    public async Task<string> TestarPushAsync(CancellationToken cancellationToken = default)
+    {
+        using var response = await ExecuteWithNetworkGuardAsync(() => httpClient.PostAsync("api/usuarios/me/testar-push", content: null, cancellationToken));
+        await EnsureSuccessAsync(response, cancellationToken);
+
+        var body = await response.Content.ReadAsStringAsync(cancellationToken);
+        try
+        {
+            using var doc = JsonDocument.Parse(body);
+            if (doc.RootElement.TryGetProperty("mensagem", out var msg) && msg.ValueKind == JsonValueKind.String)
+            {
+                return msg.GetString() ?? "Push de teste enviado!";
+            }
+        }
+        catch (JsonException)
+        {
+        }
+
+        return "Push de teste enviado!";
+    }
 
     public Task<IReadOnlyList<ConexaoDto>> ListarConexoesAsync(CancellationToken cancellationToken = default)
         => SendAndReadAsync<IReadOnlyList<ConexaoDto>>(() => httpClient.GetAsync("api/conexoes", cancellationToken), cancellationToken);

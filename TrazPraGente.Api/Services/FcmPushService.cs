@@ -144,9 +144,11 @@ public sealed class FcmPushService(
 
         try
         {
+#pragma warning disable CS0618 // Plugin.Firebase.CloudMessaging retorna Registration Token (142 chars); Message.Token aceita tanto registration token quanto FID.
             var message = new Message
             {
-                Fid = usuario.FcmToken,
+                Token = usuario.FcmToken,
+#pragma warning restore CS0618
                 Notification = new Notification
                 {
                     Title = "Traz pra Gente — Teste de Push",
@@ -221,9 +223,11 @@ public sealed class FcmPushService(
         {
             var messaging = FirebaseMessaging.DefaultInstance;
 
+#pragma warning disable CS0618 // Plugin.Firebase.CloudMessaging retorna Registration Token (142 chars); MulticastMessage.Tokens aceita tanto registration token quanto FID.
             var multicast = new MulticastMessage
             {
-                Fids = tokens,
+                Tokens = tokens,
+#pragma warning restore CS0618
                 Notification = new Notification
                 {
                     Title = titulo,
