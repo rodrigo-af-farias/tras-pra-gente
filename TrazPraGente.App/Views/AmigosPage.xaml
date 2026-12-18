@@ -3,234 +3,334 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
              xmlns:dto="clr-namespace:TrazPraGente.Shared.DTOs;assembly=TrazPraGente.Shared"
+             xmlns:controls="clr-namespace:TrazPraGente.App.Views.Controls"
              x:Class="TrazPraGente.App.Views.AmigosPage"
              x:Name="ThisPage"
              x:DataType="vm:AmigosViewModel"
-             Title="Amigos e Grupos"
+             Title="Contatos e Grupos"
              BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
 
-    <ScrollView Padding="16">
-        <VerticalStackLayout Spacing="16">
+    <Grid>
+        <Grid RowDefinitions="Auto,Auto,*" Padding="16" RowSpacing="12">
 
-            <!-- Cartão com Meu Código de Amigo + WhatsApp -->
-            <Border Padding="16"
-                    StrokeShape="RoundRectangle 16"
-                    StrokeThickness="0"
-                    BackgroundColor="{StaticResource Primary}">
-                <VerticalStackLayout Spacing="10">
-                    <Label Text="Seu Código de Amigo"
-                           FontSize="13"
-                           TextColor="{StaticResource PrimaryLight}" />
-                    <Label Text="{Binding MeuCodigoAmigo}"
-                           FontSize="26"
-                           FontAttributes="Bold"
-                           TextColor="{StaticResource White}" />
+            <!-- Abas: Contatos | Grupos | Convidar -->
+            <Grid Grid.Row="0" ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Text="Contatos"
+                        Command="{Binding SelecionarAbaCommand}"
+                        CommandParameter="amigos"
+                        HeightRequest="46"
+                        CornerRadius="12"
+                        FontSize="14"
+                        FontAttributes="Bold"
+                        BackgroundColor="{Binding AbaAmigosBg}"
+                        TextColor="{Binding AbaAmigosText}" />
 
-                    <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
-                        <Button Grid.Column="0"
-                                Text="Copiar código"
-                                Command="{Binding CopiarCodigoCommand}"
-                                HeightRequest="46"
-                                CornerRadius="12"
-                                FontAttributes="Bold"
-                                BackgroundColor="{StaticResource White}"
-                                TextColor="{StaticResource PrimaryDarkText}" />
-                        <Button Grid.Column="1"
-                                Text="Copiar link (48h)"
-                                Command="{Binding CopiarLinkConviteCommand}"
-                                HeightRequest="46"
-                                CornerRadius="12"
-                                FontAttributes="Bold"
-                                BackgroundColor="{StaticResource White}"
-                                TextColor="{StaticResource PrimaryDarkText}" />
-                    </Grid>
+                <Button Grid.Column="1"
+                        Text="Grupos"
+                        Command="{Binding SelecionarAbaCommand}"
+                        CommandParameter="grupos"
+                        HeightRequest="46"
+                        CornerRadius="12"
+                        FontSize="14"
+                        FontAttributes="Bold"
+                        BackgroundColor="{Binding AbaGruposBg}"
+                        TextColor="{Binding AbaGruposText}" />
 
-                    <Button Text="Enviar link no WhatsApp"
-                            Command="{Binding ConvidarWhatsAppCommand}"
-                            HeightRequest="46"
-                            CornerRadius="12"
-                            FontAttributes="Bold"
-                            BackgroundColor="{StaticResource PrimaryDark}"
-                            TextColor="{StaticResource White}" />
-
-                    <Button Text="Revogar links ativos"
-                            Command="{Binding RevogarLinksCommand}"
-                            HeightRequest="40"
-                            CornerRadius="10"
-                            FontSize="12"
-                            BackgroundColor="Transparent"
-                            BorderColor="{StaticResource PrimaryLight}"
-                            BorderWidth="1"
-                            TextColor="{StaticResource White}" />
-                </VerticalStackLayout>
-            </Border>
+                <Button Grid.Column="2"
+                        Text="Convidar"
+                        Command="{Binding SelecionarAbaCommand}"
+                        CommandParameter="convidar"
+                        HeightRequest="46"
+                        CornerRadius="12"
+                        FontSize="14"
+                        FontAttributes="Bold"
+                        BackgroundColor="{Binding AbaConvidarBg}"
+                        TextColor="{Binding AbaConvidarText}" />
+            </Grid>
 
             <!-- Mensagens de erro / sucesso -->
-            <Border IsVisible="{Binding HasError}"
-                    StrokeShape="RoundRectangle 12"
-                    Stroke="{StaticResource Danger}"
-                    BackgroundColor="#1AEF4444"
-                    Padding="12">
-                <Label Text="{Binding ErrorMessage}" FontSize="13" TextColor="{StaticResource Danger}" />
-            </Border>
+            <VerticalStackLayout Grid.Row="1" Spacing="8">
+                <Border IsVisible="{Binding HasError}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{StaticResource Danger}"
+                        BackgroundColor="#1AEF4444"
+                        Padding="12">
+                    <Label Text="{Binding ErrorMessage}" FontSize="13" TextColor="{StaticResource Danger}" />
+                </Border>
 
-            <Border IsVisible="{Binding TemMensagemSucesso}"
-                    StrokeShape="RoundRectangle 12"
-                    Stroke="{StaticResource Success}"
-                    BackgroundColor="#1A10B981"
-                    Padding="12">
-                <Label Text="{Binding MensagemSucesso}" FontSize="13" TextColor="{StaticResource PrimaryDark}" />
-            </Border>
+                <Border IsVisible="{Binding TemMensagemSucesso}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{StaticResource Success}"
+                        BackgroundColor="#1A10B981"
+                        Padding="12">
+                    <Label Text="{Binding MensagemSucesso}" FontSize="13" TextColor="{StaticResource PrimaryDark}" />
+                </Border>
+            </VerticalStackLayout>
 
-            <!-- Adicionar amigo por código -->
-            <Label Text="Adicionar Amigo"
-                   FontSize="16"
-                   FontAttributes="Bold"
-                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+            <!-- Conteúdo da Aba Selecionada -->
+            <ScrollView Grid.Row="2">
+                <VerticalStackLayout Spacing="16">
 
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Entry Grid.Column="0"
-                       Placeholder="Digite o código (ex: CARLOS#849)"
-                       Text="{Binding CodigoBusca}"
-                       HeightRequest="48"
-                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                <Button Grid.Column="1"
-                        Text="Convidar"
-                        Command="{Binding EnviarConviteCommand}"
-                        HeightRequest="48"
-                        Padding="18,0"
-                        CornerRadius="12"
-                        FontAttributes="Bold"
-                        BackgroundColor="{StaticResource Primary}"
-                        TextColor="{StaticResource White}" />
-            </Grid>
+                    <!-- ABA 1: AMIGOS -->
+                    <VerticalStackLayout IsVisible="{Binding IsAbaAmigos}" Spacing="14">
 
-            <!-- Solicitações pendentes -->
-            <VerticalStackLayout IsVisible="{Binding TemPendencias}" Spacing="8">
-                <Label Text="Solicitações Pendentes"
-                       FontSize="16"
-                       FontAttributes="Bold"
-                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                        <!-- Solicitações pendentes -->
+                        <VerticalStackLayout IsVisible="{Binding TemPendencias}" Spacing="8">
+                            <Label Text="Solicitações Pendentes"
+                                   FontSize="16"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
 
-                <VerticalStackLayout BindableLayout.ItemsSource="{Binding SolicitacoesRecebidas}" Spacing="8">
-                    <BindableLayout.ItemTemplate>
-                        <DataTemplate x:DataType="dto:ConexaoDto">
-                            <Border Padding="12"
-                                    StrokeShape="RoundRectangle 14"
-                                    Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
-                                    BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-                                <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
-                                    <VerticalStackLayout VerticalOptions="Center">
-                                        <Label Text="{Binding Amigo.Nome}"
-                                               FontSize="15"
-                                               FontAttributes="Bold"
-                                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                                        <Label Text="{Binding Amigo.CodigoAmigo}"
-                                               FontSize="12"
-                                               TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
-                                    </VerticalStackLayout>
+                            <VerticalStackLayout BindableLayout.ItemsSource="{Binding SolicitacoesRecebidas}" Spacing="8">
+                                <BindableLayout.ItemTemplate>
+                                    <DataTemplate x:DataType="dto:ConexaoDto">
+                                        <Border Padding="12"
+                                                StrokeShape="RoundRectangle 14"
+                                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                                BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                                            <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
+                                                <VerticalStackLayout VerticalOptions="Center">
+                                                    <Label Text="{Binding Amigo.Nome}"
+                                                           FontSize="15"
+                                                           FontAttributes="Bold"
+                                                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                                    <Label Text="{Binding Amigo.CodigoAmigo}"
+                                                           FontSize="12"
+                                                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                                </VerticalStackLayout>
 
+                                                <Button Grid.Column="1"
+                                                        Text="Aceitar"
+                                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.AceitarConexaoCommand}"
+                                                        CommandParameter="{Binding .}"
+                                                        HeightRequest="44"
+                                                        CornerRadius="10"
+                                                        BackgroundColor="{StaticResource Primary}"
+                                                        TextColor="{StaticResource White}" />
+
+                                                <Button Grid.Column="2"
+                                                        Text="Recusar"
+                                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RecusarConexaoCommand}"
+                                                        CommandParameter="{Binding .}"
+                                                        HeightRequest="44"
+                                                        CornerRadius="10"
+                                                        BackgroundColor="Transparent"
+                                                        TextColor="{StaticResource Danger}" />
+                                            </Grid>
+                                        </Border>
+                                    </DataTemplate>
+                                </BindableLayout.ItemTemplate>
+                            </VerticalStackLayout>
+                        </VerticalStackLayout>
+
+                        <!-- Lista de Contatos Conectados -->
+                        <Label Text="Contatos Conectados"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <VerticalStackLayout IsVisible="{Binding SemAmigos}" Padding="16,32" Spacing="8">
+                            <Label Text="👥" FontSize="40" HorizontalTextAlignment="Center" />
+                            <Label Text="Nenhum contato conectado ainda"
+                                   FontSize="16"
+                                   FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            <Label Text="Use a aba Convidar para enviar seu link ou adicionar por código."
+                                   FontSize="13"
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Amigos}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="dto:ConexaoDto">
+                                    <Border Padding="14,10"
+                                            StrokeShape="RoundRectangle 14"
+                                            Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                                <Label Text="{Binding Amigo.Nome}"
+                                                       FontSize="15"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                                <Label Text="{Binding Amigo.CodigoAmigo}"
+                                                       FontSize="12"
+                                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                            </VerticalStackLayout>
+
+                                            <Button Grid.Column="1"
+                                                    Text="Remover"
+                                                    Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RemoverConexaoCommand}"
+                                                    CommandParameter="{Binding .}"
+                                                    HeightRequest="44"
+                                                    Padding="12,0"
+                                                    CornerRadius="10"
+                                                    FontSize="12"
+                                                    BackgroundColor="Transparent"
+                                                    BorderColor="{StaticResource Danger}"
+                                                    BorderWidth="1"
+                                                    TextColor="{StaticResource Danger}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- ABA 2: GRUPOS -->
+                    <VerticalStackLayout IsVisible="{Binding IsAbaGrupos}" Spacing="14">
+                        <Label Text="Novo Grupo"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry Grid.Column="0"
+                                   Placeholder="Nome do grupo (ex: Casa, Churrasco)"
+                                   Text="{Binding NovoNomeGrupo}"
+                                   HeightRequest="48"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            <Button Grid.Column="1"
+                                    Text="Criar Grupo"
+                                    Command="{Binding CriarGrupoCommand}"
+                                    HeightRequest="48"
+                                    Padding="16,0"
+                                    CornerRadius="12"
+                                    FontAttributes="Bold"
+                                    BackgroundColor="{StaticResource Primary}"
+                                    TextColor="{StaticResource White}" />
+                        </Grid>
+
+                        <Label Text="Meus Grupos"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <VerticalStackLayout IsVisible="{Binding SemGrupos}" Padding="16,32" Spacing="8">
+                            <Label Text="🏠" FontSize="40" HorizontalTextAlignment="Center" />
+                            <Label Text="Nenhum grupo criado ainda"
+                                   FontSize="16"
+                                   FontAttributes="Bold"
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            <Label Text="Crie grupos como Casa ou Churrasco para compartilhar listas."
+                                   FontSize="13"
+                                   HorizontalTextAlignment="Center"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                        </VerticalStackLayout>
+
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Grupos}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="dto:GrupoDto">
+                                    <Border Padding="14"
+                                            StrokeShape="RoundRectangle 14"
+                                            Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                                        <Grid ColumnDefinitions="*,Auto">
+                                            <Label Text="{Binding Nome}"
+                                                   FontSize="16"
+                                                   FontAttributes="Bold"
+                                                   VerticalOptions="Center"
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                            <Label Grid.Column="1"
+                                                   Text="{Binding Membros.Count, StringFormat='{0} membros'}"
+                                                   FontSize="13"
+                                                   VerticalOptions="Center"
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- ABA 3: CONVIDAR -->
+                    <VerticalStackLayout IsVisible="{Binding IsAbaConvidar}" Spacing="16">
+
+                        <!-- Cartão com Meu Código + Link 48h -->
+                        <Border Padding="16"
+                                StrokeShape="RoundRectangle 16"
+                                StrokeThickness="0"
+                                BackgroundColor="{StaticResource Primary}">
+                            <VerticalStackLayout Spacing="10">
+                                <Label Text="Seu Código de Contato"
+                                       FontSize="13"
+                                       TextColor="{StaticResource PrimaryLight}" />
+                                <Label Text="{Binding MeuCodigoAmigo}"
+                                       FontSize="26"
+                                       FontAttributes="Bold"
+                                       TextColor="{StaticResource White}" />
+
+                                <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
+                                    <Button Grid.Column="0"
+                                            Text="Copiar código"
+                                            Command="{Binding CopiarCodigoCommand}"
+                                            HeightRequest="46"
+                                            CornerRadius="12"
+                                            FontAttributes="Bold"
+                                            BackgroundColor="{StaticResource White}"
+                                            TextColor="{StaticResource PrimaryDarkText}" />
                                     <Button Grid.Column="1"
-                                            Text="Aceitar"
-                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.AceitarConexaoCommand}"
-                                            CommandParameter="{Binding .}"
-                                            HeightRequest="44"
-                                            CornerRadius="10"
-                                            BackgroundColor="{StaticResource Primary}"
-                                            TextColor="{StaticResource White}" />
-
-                                    <Button Grid.Column="2"
-                                            Text="Recusar"
-                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RecusarConexaoCommand}"
-                                            CommandParameter="{Binding .}"
-                                            HeightRequest="44"
-                                            CornerRadius="10"
-                                            BackgroundColor="Transparent"
-                                            TextColor="{StaticResource Danger}" />
+                                            Text="Copiar link (48h)"
+                                            Command="{Binding CopiarLinkConviteCommand}"
+                                            HeightRequest="46"
+                                            CornerRadius="12"
+                                            FontAttributes="Bold"
+                                            BackgroundColor="{StaticResource White}"
+                                            TextColor="{StaticResource PrimaryDarkText}" />
                                 </Grid>
-                            </Border>
-                        </DataTemplate>
-                    </BindableLayout.ItemTemplate>
+
+                                <Button Text="Enviar link no WhatsApp"
+                                        Command="{Binding ConvidarWhatsAppCommand}"
+                                        HeightRequest="46"
+                                        CornerRadius="12"
+                                        FontAttributes="Bold"
+                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        TextColor="{StaticResource White}" />
+
+                                <Button Text="Revogar links ativos"
+                                        Command="{Binding RevogarLinksCommand}"
+                                        HeightRequest="40"
+                                        CornerRadius="10"
+                                        FontSize="12"
+                                        BackgroundColor="Transparent"
+                                        BorderColor="{StaticResource PrimaryLight}"
+                                        BorderWidth="1"
+                                        TextColor="{StaticResource White}" />
+                            </VerticalStackLayout>
+                        </Border>
+
+                        <!-- Adicionar contato por código -->
+                        <Label Text="Adicionar Contato por Código"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry Grid.Column="0"
+                                   Placeholder="Digite o código (ex: CARLOS#849)"
+                                   Text="{Binding CodigoBusca}"
+                                   HeightRequest="48"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            <Button Grid.Column="1"
+                                    Text="Convidar"
+                                    Command="{Binding EnviarConviteCommand}"
+                                    HeightRequest="48"
+                                    Padding="18,0"
+                                    CornerRadius="12"
+                                    FontAttributes="Bold"
+                                    BackgroundColor="{StaticResource Primary}"
+                                    TextColor="{StaticResource White}" />
+                        </Grid>
+                    </VerticalStackLayout>
+
                 </VerticalStackLayout>
-            </VerticalStackLayout>
+            </ScrollView>
+        </Grid>
 
-            <!-- Criar e listar Grupos -->
-            <Label Text="Meus Grupos (Casa, Churrasco...)"
-                   FontSize="16"
-                   FontAttributes="Bold"
-                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Entry Grid.Column="0"
-                       Placeholder="Nome do novo grupo"
-                       Text="{Binding NovoNomeGrupo}"
-                       HeightRequest="48"
-                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                <Button Grid.Column="1"
-                        Text="+ Criar Grupo"
-                        Command="{Binding CriarGrupoCommand}"
-                        HeightRequest="48"
-                        Padding="16,0"
-                        CornerRadius="12"
-                        FontAttributes="Bold"
-                        BackgroundColor="{StaticResource Secondary}"
-                        TextColor="{StaticResource White}" />
-            </Grid>
-
-            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Grupos}" Spacing="8">
-                <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="dto:GrupoDto">
-                        <Border Padding="14"
-                                StrokeShape="RoundRectangle 14"
-                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="{Binding Nome}"
-                                       FontSize="16"
-                                       FontAttributes="Bold"
-                                       VerticalOptions="Center"
-                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                                <Label Grid.Column="1"
-                                       Text="{Binding Membros.Count, StringFormat='{0} membros'}"
-                                       FontSize="13"
-                                       VerticalOptions="Center"
-                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </BindableLayout.ItemTemplate>
-            </VerticalStackLayout>
-
-            <!-- Lista de Amigos -->
-            <Label Text="Amigos Conectados"
-                   FontSize="16"
-                   FontAttributes="Bold"
-                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-
-            <VerticalStackLayout BindableLayout.ItemsSource="{Binding Amigos}" Spacing="8">
-                <BindableLayout.ItemTemplate>
-                    <DataTemplate x:DataType="dto:ConexaoDto">
-                        <Border Padding="14"
-                                StrokeShape="RoundRectangle 14"
-                                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
-                                BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-                            <Grid ColumnDefinitions="*,Auto">
-                                <Label Text="{Binding Amigo.Nome}"
-                                       FontSize="15"
-                                       FontAttributes="Bold"
-                                       VerticalOptions="Center"
-                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                                <Label Grid.Column="1"
-                                       Text="{Binding Amigo.CodigoAmigo}"
-                                       FontSize="13"
-                                       VerticalOptions="Center"
-                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
-                            </Grid>
-                        </Border>
-                    </DataTemplate>
-                </BindableLayout.ItemTemplate>
-            </VerticalStackLayout>
-
-        </VerticalStackLayout>
-    </ScrollView>
+        <controls:LoadingOverlay />
+    </Grid>
 </ContentPage>

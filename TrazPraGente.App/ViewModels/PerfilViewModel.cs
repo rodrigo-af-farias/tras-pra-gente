@@ -45,8 +45,8 @@ public sealed partial class PerfilViewModel(
     public bool IsTemaEscuro => TemaSelecionado == AppTheme.Dark;
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
-    private static Color InactiveBg => IsDark ? Color.FromArgb("#1E293B") : Colors.White;
-    private static Color InactiveText => IsDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B");
+    private static Color InactiveBg => IsDark ? Color.FromArgb("#1E1E1E") : Colors.White;
+    private static Color InactiveText => IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A");
 
     public Color SistemaBg => IsTemaSistema ? Color.FromArgb("#10B981") : InactiveBg;
     public Color SistemaTextColor => IsTemaSistema ? Colors.White : InactiveText;

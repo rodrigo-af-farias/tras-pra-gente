@@ -32,7 +32,7 @@
             </VerticalStackLayout>
 
             <Button Grid.Column="1"
-                    Text="👥 Amigos"
+                    Text="👥 Contatos"
                     Command="{Binding AbrirAmigosCommand}"
                     MinimumWidthRequest="110"
                     HeightRequest="46"
@@ -89,6 +89,12 @@
                      RefreshColor="{StaticResource Primary}">
             <ScrollView>
                 <Grid>
+                    <ActivityIndicator IsRunning="{Binding MostrandoCarregamento}"
+                                       IsVisible="{Binding MostrandoCarregamento}"
+                                       Color="{StaticResource Primary}"
+                                       VerticalOptions="Center"
+                                       HorizontalOptions="Center" />
+
                     <VerticalStackLayout IsVisible="{Binding SemPedidos}"
                                          VerticalOptions="Center"
                                          HorizontalOptions="Center"

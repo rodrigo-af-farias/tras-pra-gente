@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentView xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             x:Class="TrazPraGente.App.Views.Controls.LoadingOverlay"
+             x:DataType="vm:BaseViewModel"
+             IsVisible="{Binding IsBusy}"
+             InputTransparent="False">
+
+    <Grid BackgroundColor="#88000000" InputTransparent="False">
+        <Border HorizontalOptions="Center"
+                VerticalOptions="Center"
+                Padding="28,22"
+                MinimumWidthRequest="180"
+                StrokeShape="RoundRectangle 18"
+                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+            <VerticalStackLayout Spacing="12" HorizontalOptions="Center">
+                <ActivityIndicator IsRunning="{Binding IsBusy}"
+                                   Color="{StaticResource Primary}"
+                                   WidthRequest="36"
+                                   HeightRequest="36"
+                                   HorizontalOptions="Center" />
+                <Label Text="{Binding BusyMessage}"
+                       FontSize="15"
+                       FontAttributes="Bold"
+                       HorizontalTextAlignment="Center"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+            </VerticalStackLayout>
+        </Border>
+    </Grid>
+</ContentView>

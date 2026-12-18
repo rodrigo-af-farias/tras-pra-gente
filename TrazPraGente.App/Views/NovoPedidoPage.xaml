@@ -2,13 +2,15 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             xmlns:controls="clr-namespace:TrazPraGente.App.Views.Controls"
              x:Class="TrazPraGente.App.Views.NovoPedidoPage"
              x:Name="ThisPage"
              x:DataType="vm:NovoPedidoViewModel"
              Title="Novo Traz pra Gente"
              BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
 
-    <Grid RowDefinitions="*,Auto" Padding="16" RowSpacing="12">
+    <Grid>
+        <Grid RowDefinitions="*,Auto" Padding="16" RowSpacing="12">
         <ScrollView Grid.Row="0">
             <VerticalStackLayout Spacing="14">
 
@@ -198,5 +200,8 @@
                 FontAttributes="Bold"
                 BackgroundColor="{StaticResource Primary}"
                 TextColor="{StaticResource White}" />
+        </Grid>
+
+        <controls:LoadingOverlay />
     </Grid>
 </ContentPage>

@@ -18,7 +18,7 @@ public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
     public string TituloExibicao => string.IsNullOrWhiteSpace(Pedido.Titulo) ? "Lista Rápida" : Pedido.Titulo;
     public string ContextoPessoa => ehRecebido
         ? $"De: {Pedido.SolicitanteNome}" + (string.IsNullOrWhiteSpace(Pedido.GrupoNome) ? string.Empty : $" • {Pedido.GrupoNome}")
-        : $"Para: {Pedido.GrupoNome ?? Pedido.DestinatarioNome ?? "Amigo"}";
+        : $"Para: {Pedido.GrupoNome ?? Pedido.DestinatarioNome ?? "Contato"}";
     public int TotalItens => Pedido.Itens.Count;
     public int ItensComprados => Pedido.Itens.Count(i => i.Comprado);
     public string ProgressoTexto => $"{ItensComprados}/{TotalItens} itens";
@@ -54,8 +54,8 @@ public sealed partial class HomeViewModel(
     private bool _isAbaPraEuTrazer = true;
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
-    private static Color InactiveTabBg => IsDark ? Color.FromArgb("#1E293B") : Colors.White;
-    private static Color InactiveTabText => IsDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B");
+    private static Color InactiveTabBg => IsDark ? Color.FromArgb("#1E1E1E") : Colors.White;
+    private static Color InactiveTabText => IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A");
 
     public Color AbaRecebidosBackground => IsAbaPraEuTrazer ? Color.FromArgb("#10B981") : InactiveTabBg;
     public Color AbaRecebidosTextColor => IsAbaPraEuTrazer ? Colors.White : InactiveTabText;
@@ -70,13 +70,20 @@ public sealed partial class HomeViewModel(
 
     public bool IsAbaMeusPedidos => !IsAbaPraEuTrazer;
     public bool TemPedidos => Pedidos.Count > 0;
-    public bool SemPedidos => !TemPedidos && !IsBusy;
+    public bool AbaAtualCarregada => IsAbaPraEuTrazer ? _cacheRecebidos is not null : _cacheEnviados is not null;
+    public bool MostrandoCarregamento => !AbaAtualCarregada && !TemPedidos;
+    public bool SemPedidos => AbaAtualCarregada && !TemPedidos;
 
     public ObservableCollection<PedidoCardItem> Pedidos { get; } = new();
 
     public void InicializarTempoReal()
     {
         _estaVisivel = true;
+
+        OnPropertyChanged(nameof(AbaRecebidosBackground));
+        OnPropertyChanged(nameof(AbaRecebidosTextColor));
+        OnPropertyChanged(nameof(AbaEnviadosBackground));
+        OnPropertyChanged(nameof(AbaEnviadosTextColor));
 
         WeakReferenceMessenger.Default.Unregister<PedidoEncerradoMessage>(this);
         WeakReferenceMessenger.Default.Register<PedidoEncerradoMessage>(this, (_, msg) =>
@@ -159,6 +166,14 @@ public sealed partial class HomeViewModel(
         }
     }
 
+    private void NotificarEstadoLista()
+    {
+        OnPropertyChanged(nameof(TemPedidos));
+        OnPropertyChanged(nameof(AbaAtualCarregada));
+        OnPropertyChanged(nameof(MostrandoCarregamento));
+        OnPropertyChanged(nameof(SemPedidos));
+    }
+
     private void RemoverPedidoLocal(Guid pedidoId)
     {
         if (_cacheRecebidos is not null)
@@ -182,8 +197,7 @@ public sealed partial class HomeViewModel(
             if (existente is not null)
             {
                 Pedidos.Remove(existente);
-                OnPropertyChanged(nameof(TemPedidos));
-                OnPropertyChanged(nameof(SemPedidos));
+                NotificarEstadoLista();
             }
         });
     }
@@ -201,8 +215,7 @@ public sealed partial class HomeViewModel(
             Pedidos.Add(new PedidoCardItem(pedido, abaRecebidos));
         }
 
-        OnPropertyChanged(nameof(TemPedidos));
-        OnPropertyChanged(nameof(SemPedidos));
+        NotificarEstadoLista();
     }
 
     [RelayCommand]
@@ -257,7 +270,8 @@ public sealed partial class HomeViewModel(
         }
         else
         {
-            AplicarListaNaTela(Array.Empty<PedidoResponse>(), querRecebidos);
+            Pedidos.Clear();
+            NotificarEstadoLista();
         }
 
         _ = CarregarPedidosAsync();

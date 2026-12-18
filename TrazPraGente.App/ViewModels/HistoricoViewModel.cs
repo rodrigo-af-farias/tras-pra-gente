@@ -16,7 +16,7 @@ public sealed class HistoricoPedidoItem(PedidoResponse pedido)
         ? $"Grupo: {Pedido.GrupoNome}"
         : (Pedido.DestinatarioId == Pedido.SolicitanteId
             ? "Minha lista"
-            : $"{Pedido.SolicitanteNome} → {Pedido.DestinatarioNome ?? "Amigo"}");
+            : $"{Pedido.SolicitanteNome} → {Pedido.DestinatarioNome ?? "Contato"}");
 
     public string DataTexto
     {

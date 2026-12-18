@@ -40,12 +40,11 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
    - Botão discreto **`Não tinha`**: marca `EmFalta = true` (destacando o item em âmbar).
    - Botão **`Finalizar Compra`**: muda status para `Concluido` (envia SignalR + Push FCM com resumo de comprados/em falta) e retorna.
 
-5. **`AmigosPage` (`Views/AmigosPage.xaml` + `AmigosViewModel`):**
-   - Cartão verde com o `CodigoAmigo` do usuário (ex: `RODRIGO#123`), botões **Copiar código**, **Copiar link (48h)**, **Enviar link no WhatsApp** (link temporário de uso único com validade de 48h) e **Revogar links ativos**.
+5. **`AmigosPage` ("Contatos e Grupos" — `Views/AmigosPage.xaml` + `AmigosViewModel`) — organizada em 3 abas:**
+   - **Aba `Contatos`:** lista de **Solicitações Pendentes** (com botões **Aceitar** / **Recusar**) e lista de **Contatos Conectados** (com botão **Remover** + confirmação que desfaz o vínculo dos dois lados via `DELETE /api/conexoes/{id}`).
+   - **Aba `Grupos`:** criação de novos grupos (botão **Criar Grupo**) e listagem de **Meus Grupos**.
+   - **Aba `Convidar`:** cartão verde com `CodigoAmigo` + **Copiar código**, **Copiar link (48h)**, **Enviar link no WhatsApp** (uso único, 48h), **Revogar links ativos** e campo manual para adicionar contato por código.
    - **Regra obrigatória de segurança:** todo pedido de conexão — seja por código manual ou por link — entra como **`Pendente`** e exige aceite explícito de quem recebeu o pedido.
-   - Campo manual para adicionar amigo por `CodigoAmigo` (`POST /api/conexoes/solicitar`).
-   - Lista de **Solicitações Pendentes** com botões **Aceitar** / **Recusar**.
-   - Criação e listagem de **Grupos** (`POST /api/grupos`) e lista de **Amigos Conectados**.
 
 6. **`PerfilPage` — "Minha Conta" (`Views/PerfilPage.xaml` + `PerfilViewModel`):**
    - Acessível tocando no nome do usuário no cabeçalho da `HomePage`.

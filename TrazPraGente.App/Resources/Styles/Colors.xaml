@@ -17,17 +17,17 @@
     <Color x:Key="Warning">#F59E0B</Color>
     <Color x:Key="Danger">#EF4444</Color>
 
-    <!-- Superfícies Light / Dark -->
-    <Color x:Key="PageBackgroundLight">#F8FAFC</Color>
-    <Color x:Key="PageBackgroundDark">#0F172A</Color>
+    <!-- Superfícies Light / Dark (Escala de Cinza Neutra) -->
+    <Color x:Key="PageBackgroundLight">#F4F4F5</Color>
+    <Color x:Key="PageBackgroundDark">#121212</Color>
     <Color x:Key="CardBackgroundLight">#FFFFFF</Color>
-    <Color x:Key="CardBackgroundDark">#1E293B</Color>
-    <Color x:Key="CardBorderLight">#E2E8F0</Color>
-    <Color x:Key="CardBorderDark">#334155</Color>
-    <Color x:Key="TextPrimaryLight">#0F172A</Color>
-    <Color x:Key="TextPrimaryDark">#F8FAFC</Color>
-    <Color x:Key="TextSecondaryLight">#64748B</Color>
-    <Color x:Key="TextSecondaryDark">#94A3B8</Color>
+    <Color x:Key="CardBackgroundDark">#1E1E1E</Color>
+    <Color x:Key="CardBorderLight">#E4E4E7</Color>
+    <Color x:Key="CardBorderDark">#2E2E32</Color>
+    <Color x:Key="TextPrimaryLight">#18181B</Color>
+    <Color x:Key="TextPrimaryDark">#F4F4F5</Color>
+    <Color x:Key="TextSecondaryLight">#71717A</Color>
+    <Color x:Key="TextSecondaryDark">#A1A1AA</Color>
 
     <Color x:Key="White">White</Color>
     <Color x:Key="Black">Black</Color>

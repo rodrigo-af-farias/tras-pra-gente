@@ -31,19 +31,19 @@ public sealed partial class DestinoPedidoOption(
 
     public Color CardBackgroundColor => Selecionado
         ? Color.FromArgb("#D1FAE5")
-        : (IsDark ? Color.FromArgb("#1E293B") : Colors.White);
+        : (IsDark ? Color.FromArgb("#1E1E1E") : Colors.White);
 
     public Brush CardStroke => new SolidColorBrush(Selecionado
         ? Color.FromArgb("#10B981")
-        : (IsDark ? Color.FromArgb("#334155") : Color.FromArgb("#E2E8F0")));
+        : (IsDark ? Color.FromArgb("#2E2E32") : Color.FromArgb("#E4E4E7")));
 
     public Color CardTitleColor => Selecionado
         ? Color.FromArgb("#064E3B")
-        : (IsDark ? Color.FromArgb("#F8FAFC") : Color.FromArgb("#0F172A"));
+        : (IsDark ? Color.FromArgb("#F4F4F5") : Color.FromArgb("#18181B"));
 
     public Color CardSubtitleColor => Selecionado
         ? Color.FromArgb("#065F46")
-        : (IsDark ? Color.FromArgb("#94A3B8") : Color.FromArgb("#64748B"));
+        : (IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A"));
 }
 
 public sealed class ItemRascunho(string descricao, string? quantidade, string? observacao)
@@ -269,7 +269,7 @@ public sealed partial class NovoPedidoViewModel(
     {
         if (DestinoSelecionado is null)
         {
-            ErrorMessage = "Selecione um amigo ou grupo antes de enviar.";
+            ErrorMessage = "Selecione um contato ou grupo antes de enviar.";
             return;
         }
 

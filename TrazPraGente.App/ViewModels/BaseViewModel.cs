@@ -13,10 +13,13 @@ public abstract partial class BaseViewModel : ObservableObject
     [NotifyPropertyChangedFor(nameof(HasError))]
     private string? _errorMessage;
 
+    [ObservableProperty]
+    private string _busyMessage = "Processando...";
+
     public bool IsNotBusy => !IsBusy;
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
 
-    protected async Task RunSafeAsync(Func<Task> action, bool showBusy = true)
+    protected async Task RunSafeAsync(Func<Task> action, bool showBusy = true, string? busyMessage = null)
     {
         if (showBusy && IsBusy)
         {
@@ -28,6 +31,7 @@ public abstract partial class BaseViewModel : ObservableObject
             ErrorMessage = null;
             if (showBusy)
             {
+                BusyMessage = string.IsNullOrWhiteSpace(busyMessage) ? "Processando..." : busyMessage;
                 IsBusy = true;
             }
 

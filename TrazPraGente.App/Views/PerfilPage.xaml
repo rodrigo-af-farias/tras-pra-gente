@@ -2,12 +2,14 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             xmlns:controls="clr-namespace:TrazPraGente.App.Views.Controls"
              x:Class="TrazPraGente.App.Views.PerfilPage"
              x:DataType="vm:PerfilViewModel"
              Title="Minha Conta"
              BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
 
-    <ScrollView Padding="16">
+    <Grid>
+        <ScrollView Padding="16">
         <VerticalStackLayout Spacing="16">
 
             <!-- Cartão de perfil -->
@@ -149,5 +151,8 @@
                     TextColor="{StaticResource Danger}" />
 
         </VerticalStackLayout>
-    </ScrollView>
+        </ScrollView>
+
+        <controls:LoadingOverlay />
+    </Grid>
 </ContentPage>

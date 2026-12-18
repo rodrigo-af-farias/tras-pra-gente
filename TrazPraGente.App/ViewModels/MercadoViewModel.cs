@@ -41,7 +41,7 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto) : Observable
 
     public Brush CardStroke => new SolidColorBrush(EmFalta
         ? Color.FromArgb("#F59E0B")
-        : (IsDark ? Color.FromArgb("#334155") : Color.FromArgb("#E2E8F0")));
+        : (IsDark ? Color.FromArgb("#2E2E32") : Color.FromArgb("#E4E4E7")));
 
     public Brush CheckStroke => new SolidColorBrush(EmFalta
         ? Color.FromArgb("#F59E0B")
