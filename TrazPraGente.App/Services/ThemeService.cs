@@ -22,9 +22,10 @@ public sealed class ThemeService : IThemeService
 
     public void AplicarTemaSalvo()
     {
-        if (Application.Current is not null)
+        var tema = TemaAtual;
+        if (tema != AppTheme.Unspecified && Application.Current is not null)
         {
-            Application.Current.UserAppTheme = TemaAtual;
+            Application.Current.UserAppTheme = tema;
         }
     }
 

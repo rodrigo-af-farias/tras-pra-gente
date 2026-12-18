@@ -41,8 +41,9 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
    - Botão **`Finalizar Compra`**: muda status para `Concluido` (envia SignalR + Push FCM com resumo de comprados/em falta) e retorna.
 
 5. **`AmigosPage` (`Views/AmigosPage.xaml` + `AmigosViewModel`):**
-   - Cartão verde com o `CodigoAmigo` do usuário (ex: `RODRIGO#123`) + botões **Copiar** e **Convidar no WhatsApp**.
-   - Campo para adicionar amigo por `CodigoAmigo` (`POST /api/conexoes/solicitar`).
+   - Cartão verde com o `CodigoAmigo` do usuário (ex: `RODRIGO#123`), botões **Copiar código**, **Copiar link (48h)**, **Enviar link no WhatsApp** (link temporário de uso único com validade de 48h) e **Revogar links ativos**.
+   - **Regra obrigatória de segurança:** todo pedido de conexão — seja por código manual ou por link — entra como **`Pendente`** e exige aceite explícito de quem recebeu o pedido.
+   - Campo manual para adicionar amigo por `CodigoAmigo` (`POST /api/conexoes/solicitar`).
    - Lista de **Solicitações Pendentes** com botões **Aceitar** / **Recusar**.
    - Criação e listagem de **Grupos** (`POST /api/grupos`) e lista de **Amigos Conectados**.
 
@@ -66,8 +67,9 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
   - Rate Limiting nativo (.NET 10): **100 req/min** por usuário autenticado (ou IP em rotas anônimas), retornando `429 Too Many Requests`.
 - **Endpoints Principais:**
   - `GET /health` *(anônimo)*: retorna status da API e testa conectividade real com o banco via `CanConnectAsync()`.
+  - `GET /convite/{token}` *(anônimo)*: página HTML leve de convite que redireciona para o Deep Link `trazpragente://convite?token={token}` (Android `MainActivity` + iOS `Info.plist`/`AppDelegate`).
   - `UsuariosController` (`/api/usuarios`): `POST sincronizar`, `GET me`, `PUT me/fcm-token`.
-  - `ConexoesController` (`/api/conexoes`): `GET`, `POST solicitar`, `PUT {id}/responder`, `DELETE {id}`.
+  - `ConexoesController` (`/api/conexoes`): `GET`, `POST solicitar`, `PUT {id}/responder`, `DELETE {id}`, `POST convites-link`, `GET convites-link/{token}`, `POST convites-link/{token}/solicitar`, `DELETE convites-link`.
   - `GruposController` (`/api/grupos`): `GET`, `GET {id}`, `POST`, `POST {id}/membros`, `DELETE {id}/membros/{usuarioId}`.
   - `PedidosController` (`/api/pedidos`): `POST`, `GET recebidos`, `GET enviados`, `GET {id}`, `PATCH {id}/status`, `PATCH {pedidoId}/itens/{itemId}`.
 - **Tempo Real & Push:**

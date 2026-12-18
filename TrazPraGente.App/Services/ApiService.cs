@@ -20,6 +20,10 @@ public interface IApiService
     Task<ConexaoDto> SolicitarConexaoAsync(string codigoAmigo, CancellationToken cancellationToken = default);
     Task<ConexaoDto?> ResponderConexaoAsync(Guid conexaoId, bool aceitar, bool bloquear = false, CancellationToken cancellationToken = default);
     Task RemoverConexaoAsync(Guid conexaoId, CancellationToken cancellationToken = default);
+    Task<ConviteLinkResponse> CriarConviteLinkAsync(CancellationToken cancellationToken = default);
+    Task<DetalhesConviteLinkResponse> ObterConviteLinkAsync(string token, CancellationToken cancellationToken = default);
+    Task<ConexaoDto> SolicitarConexaoPorLinkAsync(string token, CancellationToken cancellationToken = default);
+    Task RevogarConvitesLinkAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<GrupoDto>> ListarGruposAsync(CancellationToken cancellationToken = default);
     Task<GrupoDto> CriarGrupoAsync(CriarGrupoRequest request, CancellationToken cancellationToken = default);
@@ -74,6 +78,18 @@ public sealed class ApiService(HttpClient httpClient) : IApiService
 
     public Task RemoverConexaoAsync(Guid conexaoId, CancellationToken cancellationToken = default)
         => SendAsync(() => httpClient.DeleteAsync($"api/conexoes/{conexaoId}", cancellationToken), cancellationToken);
+
+    public Task<ConviteLinkResponse> CriarConviteLinkAsync(CancellationToken cancellationToken = default)
+        => SendAndReadAsync<ConviteLinkResponse>(() => httpClient.PostAsync("api/conexoes/convites-link", content: null, cancellationToken), cancellationToken);
+
+    public Task<DetalhesConviteLinkResponse> ObterConviteLinkAsync(string token, CancellationToken cancellationToken = default)
+        => SendAndReadAsync<DetalhesConviteLinkResponse>(() => httpClient.GetAsync($"api/conexoes/convites-link/{Uri.EscapeDataString(token)}", cancellationToken), cancellationToken);
+
+    public Task<ConexaoDto> SolicitarConexaoPorLinkAsync(string token, CancellationToken cancellationToken = default)
+        => SendAndReadAsync<ConexaoDto>(() => httpClient.PostAsync($"api/conexoes/convites-link/{Uri.EscapeDataString(token)}/solicitar", content: null, cancellationToken), cancellationToken);
+
+    public Task RevogarConvitesLinkAsync(CancellationToken cancellationToken = default)
+        => SendAsync(() => httpClient.DeleteAsync("api/conexoes/convites-link", cancellationToken), cancellationToken);
 
     public Task<IReadOnlyList<GrupoDto>> ListarGruposAsync(CancellationToken cancellationToken = default)
         => SendAndReadAsync<IReadOnlyList<GrupoDto>>(() => httpClient.GetAsync("api/grupos", cancellationToken), cancellationToken);

@@ -17,7 +17,7 @@ namespace TrazPraGente.Api.Data.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -48,6 +48,45 @@ namespace TrazPraGente.Api.Data.Migrations
                         .IsUnique();
 
                     b.ToTable("Conexoes", (string)null);
+                });
+
+            modelBuilder.Entity("TrazPraGente.Api.Entities.ConviteLink", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("CriadoEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<Guid>("CriadoPorId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("ExpiraEm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("MaxUsos")
+                        .HasColumnType("int");
+
+                    b.Property<bool>("Revogado")
+                        .HasColumnType("bit");
+
+                    b.Property<string>("Token")
+                        .IsRequired()
+                        .HasMaxLength(32)
+                        .HasColumnType("nvarchar(32)");
+
+                    b.Property<int>("UsosAtuais")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("CriadoPorId");
+
+                    b.HasIndex("Token")
+                        .IsUnique();
+
+                    b.ToTable("ConvitesLink", (string)null);
                 });
 
             modelBuilder.Entity("TrazPraGente.Api.Entities.Grupo", b =>
@@ -242,6 +281,17 @@ namespace TrazPraGente.Api.Data.Migrations
                     b.Navigation("UsuarioDestino");
 
                     b.Navigation("UsuarioOrigem");
+                });
+
+            modelBuilder.Entity("TrazPraGente.Api.Entities.ConviteLink", b =>
+                {
+                    b.HasOne("TrazPraGente.Api.Entities.Usuario", "CriadoPor")
+                        .WithMany()
+                        .HasForeignKey("CriadoPorId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("CriadoPor");
                 });
 
             modelBuilder.Entity("TrazPraGente.Api.Entities.Grupo", b =>

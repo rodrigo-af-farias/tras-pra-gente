@@ -1,3 +1,4 @@
+using System.Security.Cryptography;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -14,7 +15,8 @@ namespace TrazPraGente.Api.Controllers;
 [Route("api/conexoes")]
 public sealed class ConexoesController(
     AppDbContext dbContext,
-    ICurrentUserService currentUser) : ControllerBase
+    ICurrentUserService currentUser,
+    IFcmPushService fcmPushService) : ControllerBase
 {
     /// <summary>
     /// Lista as conexões (amigos aceitos e solicitações pendentes) do usuário autenticado.
@@ -146,6 +148,8 @@ public sealed class ConexoesController(
         dbContext.Conexoes.Add(conexao);
         await dbContext.SaveChangesAsync(cancellationToken);
 
+        await fcmPushService.NotificarNovaSolicitacaoConexaoAsync(eu, destino.Id, cancellationToken);
+
         return CreatedAtAction(nameof(Listar), MapToDto(conexao, eu.Id));
     }
 
@@ -245,6 +249,243 @@ public sealed class ConexoesController(
         dbContext.Conexoes.Remove(conexao);
         await dbContext.SaveChangesAsync(cancellationToken);
         return NoContent();
+    }
+
+    /// <summary>
+    /// Gera um link temporário de convite (uso único, válido por 48h).
+    /// Todo pedido originado pelo link entra como Pendente para aceite de quem gerou o link.
+    /// </summary>
+    [HttpPost("convites-link")]
+    [ProducesResponseType<ConviteLinkResponse>(StatusCodes.Status201Created)]
+    public async Task<ActionResult<ConviteLinkResponse>> CriarConviteLink(CancellationToken cancellationToken)
+    {
+        var meuId = await currentUser.GetCurrentUsuarioIdAsync(cancellationToken);
+        var agora = DateTime.UtcNow;
+
+        var token = GerarTokenSeguro();
+        var convite = new ConviteLink
+        {
+            Id = Guid.NewGuid(),
+            Token = token,
+            CriadoPorId = meuId,
+            ExpiraEm = agora.AddHours(48),
+            MaxUsos = 1,
+            UsosAtuais = 0,
+            Revogado = false,
+            CriadoEm = agora
+        };
+
+        dbContext.ConvitesLink.Add(convite);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        var url = $"{Request.Scheme}://{Request.Host}/convite/{convite.Token}";
+
+        return Created(url, new ConviteLinkResponse
+        {
+            Token = convite.Token,
+            Url = url,
+            ExpiraEmUtc = convite.ExpiraEm,
+            MaxUsos = convite.MaxUsos,
+            UsosAtuais = convite.UsosAtuais
+        });
+    }
+
+    /// <summary>
+    /// Consulta informações básicas de um link de convite válido para exibição antes da confirmação.
+    /// </summary>
+    [HttpGet("convites-link/{token}")]
+    [ProducesResponseType<DetalhesConviteLinkResponse>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<DetalhesConviteLinkResponse>> ObterConviteLink(
+        string token,
+        CancellationToken cancellationToken)
+    {
+        var meuId = await currentUser.GetCurrentUsuarioIdAsync(cancellationToken);
+        var tokenLimpo = token.Trim();
+
+        var convite = await dbContext.ConvitesLink
+            .AsNoTracking()
+            .Include(c => c.CriadoPor)
+            .FirstOrDefaultAsync(c => c.Token == tokenLimpo, cancellationToken);
+
+        if (convite is null)
+        {
+            return NotFound(new ProblemDetails
+            {
+                Title = "Convite não encontrado",
+                Detail = "Este link de convite não existe."
+            });
+        }
+
+        if (convite.Revogado || convite.ExpiraEm <= DateTime.UtcNow || convite.UsosAtuais >= convite.MaxUsos)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Convite indisponível",
+                Detail = "Este link de convite expirou, já foi utilizado ou foi revogado."
+            });
+        }
+
+        if (convite.CriadoPorId == meuId)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Convite próprio",
+                Detail = "Você não pode usar o seu próprio link de convite."
+            });
+        }
+
+        return Ok(new DetalhesConviteLinkResponse
+        {
+            Token = convite.Token,
+            CriadoPorNome = convite.CriadoPor.Nome,
+            ExpiraEmUtc = convite.ExpiraEm
+        });
+    }
+
+    /// <summary>
+    /// Usa um link de convite válido para enviar um pedido de conexão (sempre com Status Pendente para aceite).
+    /// </summary>
+    [HttpPost("convites-link/{token}/solicitar")]
+    [ProducesResponseType<ConexaoDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status409Conflict)]
+    public async Task<ActionResult<ConexaoDto>> SolicitarPorLink(
+        string token,
+        CancellationToken cancellationToken)
+    {
+        var eu = await currentUser.GetCurrentUsuarioAsync(cancellationToken);
+        var tokenLimpo = token.Trim();
+
+        var convite = await dbContext.ConvitesLink
+            .Include(c => c.CriadoPor)
+            .FirstOrDefaultAsync(c => c.Token == tokenLimpo, cancellationToken);
+
+        if (convite is null)
+        {
+            return NotFound(new ProblemDetails
+            {
+                Title = "Convite não encontrado",
+                Detail = "Este link de convite não existe."
+            });
+        }
+
+        if (convite.Revogado || convite.ExpiraEm <= DateTime.UtcNow || convite.UsosAtuais >= convite.MaxUsos)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Convite indisponível",
+                Detail = "Este link de convite expirou, já foi utilizado ou foi revogado."
+            });
+        }
+
+        var destino = convite.CriadoPor;
+        if (destino.Id == eu.Id)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Operação inválida",
+                Detail = "Você não pode enviar um pedido de conexão para si mesmo."
+            });
+        }
+
+        var existente = await dbContext.Conexoes
+            .Include(c => c.UsuarioOrigem)
+            .Include(c => c.UsuarioDestino)
+            .FirstOrDefaultAsync(
+                c => (c.UsuarioOrigemId == eu.Id && c.UsuarioDestinoId == destino.Id)
+                  || (c.UsuarioOrigemId == destino.Id && c.UsuarioDestinoId == eu.Id),
+                cancellationToken);
+
+        if (existente is not null)
+        {
+            if (existente.Status == StatusConexao.Bloqueado)
+            {
+                return BadRequest(new ProblemDetails
+                {
+                    Title = "Solicitação indisponível",
+                    Detail = "Não foi possível enviar a solicitação de conexão para este usuário."
+                });
+            }
+
+            if (existente.Status == StatusConexao.Aceito)
+            {
+                return Conflict(new ProblemDetails
+                {
+                    Title = "Já conectados",
+                    Detail = "Vocês já são amigos conectados."
+                });
+            }
+
+            return Conflict(new ProblemDetails
+            {
+                Title = "Solicitação já pendente",
+                Detail = "Já existe uma solicitação de conexão pendente entre vocês."
+            });
+        }
+
+        var conexao = new Conexao
+        {
+            Id = Guid.NewGuid(),
+            UsuarioOrigemId = eu.Id,
+            UsuarioDestinoId = destino.Id,
+            UsuarioOrigem = eu,
+            UsuarioDestino = destino,
+            Status = StatusConexao.Pendente,
+            CriadoEm = DateTime.UtcNow
+        };
+
+        convite.UsosAtuais += 1;
+
+        dbContext.Conexoes.Add(conexao);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        await fcmPushService.NotificarNovaSolicitacaoConexaoAsync(eu, destino.Id, cancellationToken);
+
+        return CreatedAtAction(nameof(Listar), MapToDto(conexao, eu.Id));
+    }
+
+    /// <summary>
+    /// Revoga imediatamente todos os links de convite ativos gerados pelo usuário autenticado.
+    /// </summary>
+    [HttpDelete("convites-link")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    public async Task<IActionResult> RevogarConvitesLink(CancellationToken cancellationToken)
+    {
+        var meuId = await currentUser.GetCurrentUsuarioIdAsync(cancellationToken);
+
+        var ativos = await dbContext.ConvitesLink
+            .Where(c => c.CriadoPorId == meuId && !c.Revogado && c.ExpiraEm > DateTime.UtcNow && c.UsosAtuais < c.MaxUsos)
+            .ToListAsync(cancellationToken);
+
+        foreach (var convite in ativos)
+        {
+            convite.Revogado = true;
+        }
+
+        if (ativos.Count > 0)
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+        }
+
+        return NoContent();
+    }
+
+    private static string GerarTokenSeguro()
+    {
+        const string alfabeto = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+        Span<byte> bytes = stackalloc byte[12];
+        RandomNumberGenerator.Fill(bytes);
+
+        Span<char> chars = stackalloc char[12];
+        for (var i = 0; i < chars.Length; i++)
+        {
+            chars[i] = alfabeto[bytes[i] % alfabeto.Length];
+        }
+
+        return new string(chars);
     }
 
     private static ConexaoDto MapToDto(Conexao conexao, Guid meuId)

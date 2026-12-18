@@ -46,6 +46,7 @@ public static class MauiProgram
         builder.Services.AddSingleton<ISignalRService, SignalRService>();
         builder.Services.AddSingleton<IPushService, PushService>();
         builder.Services.AddSingleton<IThemeService, ThemeService>();
+        builder.Services.AddSingleton<IPendingInviteService, PendingInviteService>();
         builder.Services.AddTransient<AuthenticatedHttpHandler>();
 
         builder.Services.AddSingleton<IApiService>(sp =>

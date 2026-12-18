@@ -11,6 +11,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<GrupoMembro> GrupoMembros => Set<GrupoMembro>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
     public DbSet<PedidoItem> PedidoItens => Set<PedidoItem>();
+    public DbSet<ConviteLink> ConvitesLink => Set<ConviteLink>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -174,6 +175,30 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.HasOne(i => i.CompradoPor)
                 .WithMany()
                 .HasForeignKey(i => i.CompradoPorId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<ConviteLink>(entity =>
+        {
+            entity.ToTable("ConvitesLink");
+            entity.HasKey(c => c.Id);
+
+            entity.Property(c => c.Token)
+                .IsRequired()
+                .HasMaxLength(32);
+
+            entity.Property(c => c.ExpiraEm).IsRequired();
+            entity.Property(c => c.MaxUsos).IsRequired();
+            entity.Property(c => c.UsosAtuais).IsRequired();
+            entity.Property(c => c.Revogado).IsRequired();
+            entity.Property(c => c.CriadoEm).IsRequired();
+
+            entity.HasIndex(c => c.Token).IsUnique();
+            entity.HasIndex(c => c.CriadoPorId);
+
+            entity.HasOne(c => c.CriadoPor)
+                .WithMany()
+                .HasForeignKey(c => c.CriadoPorId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
     }

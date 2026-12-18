@@ -38,7 +38,8 @@ public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
 public sealed partial class HomeViewModel(
     IApiService apiService,
     IUserSessionService sessionService,
-    ISignalRService signalRService) : BaseViewModel
+    ISignalRService signalRService,
+    IPendingInviteService pendingInviteService) : BaseViewModel
 {
     private IReadOnlyList<PedidoResponse>? _cacheRecebidos;
     private IReadOnlyList<PedidoResponse>? _cacheEnviados;
@@ -89,6 +90,10 @@ public sealed partial class HomeViewModel(
         signalRService.StatusPedidoAtualizado += OnStatusPedidoAtualizado;
         _ = signalRService.ConectarAsync();
 
+        pendingInviteService.TokenRecebido -= OnConviteLinkRecebido;
+        pendingInviteService.TokenRecebido += OnConviteLinkRecebido;
+        _ = ProcessarConviteLinkPendenteAsync();
+
         if (sessionService.UsuarioAtual is { } usuario)
         {
             var primeiroNome = usuario.Nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? usuario.Nome;
@@ -101,6 +106,57 @@ public sealed partial class HomeViewModel(
         _estaVisivel = false;
         signalRService.NovoPedidoRecebido -= OnNovoPedidoRecebido;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
+        pendingInviteService.TokenRecebido -= OnConviteLinkRecebido;
+    }
+
+    private void OnConviteLinkRecebido(string _)
+        => MainThread.BeginInvokeOnMainThread(async () => await ProcessarConviteLinkPendenteAsync());
+
+    private async Task ProcessarConviteLinkPendenteAsync()
+    {
+        var token = pendingInviteService.ConsumirTokenPendente();
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return;
+        }
+
+        try
+        {
+            var detalhes = await apiService.ObterConviteLinkAsync(token);
+            var page = Shell.Current?.CurrentPage;
+            if (page is null)
+            {
+                return;
+            }
+
+            var confirmar = await MainThread.InvokeOnMainThreadAsync(() =>
+                page.DisplayAlertAsync(
+                    "Pedido de conexão",
+                    $"Enviar pedido de conexão para {detalhes.CriadoPorNome}?\n\n{detalhes.CriadoPorNome} precisará aceitar no aplicativo.",
+                    "Enviar pedido",
+                    "Cancelar"));
+
+            if (!confirmar)
+            {
+                return;
+            }
+
+            await apiService.SolicitarConexaoPorLinkAsync(token);
+            await MainThread.InvokeOnMainThreadAsync(() =>
+                page.DisplayAlertAsync(
+                    "Pedido enviado",
+                    $"Pedido de conexão enviado para {detalhes.CriadoPorNome}. Aguarde o aceite.",
+                    "OK"));
+        }
+        catch (ApiException ex)
+        {
+            var page = Shell.Current?.CurrentPage;
+            if (page is not null)
+            {
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                    page.DisplayAlertAsync("Link de convite", ex.Message, "OK"));
+            }
+        }
     }
 
     private void RemoverPedidoLocal(Guid pedidoId)

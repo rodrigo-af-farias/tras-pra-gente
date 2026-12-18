@@ -91,28 +91,48 @@ public sealed partial class AmigosViewModel(
     }
 
     [RelayCommand]
+    private async Task CopiarLinkConviteAsync()
+    {
+        await RunSafeAsync(async () =>
+        {
+            var convite = await apiService.CriarConviteLinkAsync();
+            await Clipboard.Default.SetTextAsync(convite.Url);
+            MensagemSucesso = "Link de convite copiado (uso único, válido por 48h)!";
+        });
+    }
+
+    [RelayCommand]
+    private async Task RevogarLinksAsync()
+    {
+        await RunSafeAsync(async () =>
+        {
+            await apiService.RevogarConvitesLinkAsync();
+            MensagemSucesso = "Todos os seus links de convite pendentes foram revogados.";
+        });
+    }
+
+    [RelayCommand]
     private async Task ConvidarWhatsAppAsync()
     {
-        if (string.IsNullOrWhiteSpace(MeuCodigoAmigo) || MeuCodigoAmigo == "---")
+        await RunSafeAsync(async () =>
         {
-            return;
-        }
+            var convite = await apiService.CriarConviteLinkAsync();
+            var texto = $"Oi! Vamos nos conectar no app Traz pra Gente. Clique no link para enviar seu pedido de conexão (válido por 48h): {convite.Url}";
+            var whatsappUri = new Uri($"https://wa.me/?text={Uri.EscapeDataString(texto)}");
 
-        var texto = $"Oi! Me adicione no app Traz pra Gente usando meu código: {MeuCodigoAmigo}";
-        var whatsappUri = new Uri($"https://wa.me/?text={Uri.EscapeDataString(texto)}");
-
-        if (await Launcher.Default.CanOpenAsync(whatsappUri))
-        {
-            await Launcher.Default.OpenAsync(whatsappUri);
-        }
-        else
-        {
-            await Share.Default.RequestAsync(new ShareTextRequest
+            if (await Launcher.Default.CanOpenAsync(whatsappUri))
             {
-                Title = "Convidar para o Traz pra Gente",
-                Text = texto
-            });
-        }
+                await Launcher.Default.OpenAsync(whatsappUri);
+            }
+            else
+            {
+                await Share.Default.RequestAsync(new ShareTextRequest
+                {
+                    Title = "Convidar para o Traz pra Gente",
+                    Text = texto
+                });
+            }
+        });
     }
 
     [RelayCommand]

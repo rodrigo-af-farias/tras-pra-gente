@@ -28,7 +28,7 @@
 
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="10">
                         <Button Grid.Column="0"
-                                Text="Copiar"
+                                Text="Copiar código"
                                 Command="{Binding CopiarCodigoCommand}"
                                 HeightRequest="46"
                                 CornerRadius="12"
@@ -36,14 +36,32 @@
                                 BackgroundColor="{StaticResource White}"
                                 TextColor="{StaticResource PrimaryDarkText}" />
                         <Button Grid.Column="1"
-                                Text="Convidar no WhatsApp"
-                                Command="{Binding ConvidarWhatsAppCommand}"
+                                Text="Copiar link (48h)"
+                                Command="{Binding CopiarLinkConviteCommand}"
                                 HeightRequest="46"
                                 CornerRadius="12"
                                 FontAttributes="Bold"
-                                BackgroundColor="{StaticResource PrimaryDark}"
-                                TextColor="{StaticResource White}" />
+                                BackgroundColor="{StaticResource White}"
+                                TextColor="{StaticResource PrimaryDarkText}" />
                     </Grid>
+
+                    <Button Text="Enviar link no WhatsApp"
+                            Command="{Binding ConvidarWhatsAppCommand}"
+                            HeightRequest="46"
+                            CornerRadius="12"
+                            FontAttributes="Bold"
+                            BackgroundColor="{StaticResource PrimaryDark}"
+                            TextColor="{StaticResource White}" />
+
+                    <Button Text="Revogar links ativos"
+                            Command="{Binding RevogarLinksCommand}"
+                            HeightRequest="40"
+                            CornerRadius="10"
+                            FontSize="12"
+                            BackgroundColor="Transparent"
+                            BorderColor="{StaticResource PrimaryLight}"
+                            BorderWidth="1"
+                            TextColor="{StaticResource White}" />
                 </VerticalStackLayout>
             </Border>
 

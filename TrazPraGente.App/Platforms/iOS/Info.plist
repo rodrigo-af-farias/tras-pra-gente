@@ -51,6 +51,7 @@
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>com.googleusercontent.apps.430933091192-8pen4fnpqe8cb2lfvkb2g1afb3blprsf</string>
+				<string>trazpragente</string>
 			</array>
 		</dict>
 	</array>

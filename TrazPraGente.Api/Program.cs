@@ -209,6 +209,78 @@ app.MapGet("/health", async (AppDbContext dbContext, CancellationToken cancellat
     })
     .AllowAnonymous();
 
+app.MapGet("/convite/{token}", async (string token, AppDbContext dbContext, CancellationToken cancellationToken) =>
+    {
+        var tokenLimpo = token.Trim();
+        var convite = await dbContext.ConvitesLink
+            .AsNoTracking()
+            .Include(c => c.CriadoPor)
+            .FirstOrDefaultAsync(c => c.Token == tokenLimpo, cancellationToken);
+
+        var valido = convite is not null
+            && !convite.Revogado
+            && convite.ExpiraEm > DateTime.UtcNow
+            && convite.UsosAtuais < convite.MaxUsos;
+
+        var deepLink = $"trazpragente://convite?token={Uri.EscapeDataString(tokenLimpo)}";
+        var nomeHtml = System.Net.WebUtility.HtmlEncode(convite?.CriadoPor.Nome ?? "Um amigo");
+
+        var html = valido
+            ? $$"""
+              <!DOCTYPE html>
+              <html lang="pt-BR">
+              <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <title>Convite — Traz pra Gente</title>
+                <style>
+                  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 20px; }
+                  .card { background: #1e293b; border: 1px solid #334155; border-radius: 20px; max-width: 420px; width: 100%; padding: 28px; text-align: center; }
+                  h1 { font-size: 24px; margin: 12px 0 8px; }
+                  p { color: #94a3b8; font-size: 15px; line-height: 1.5; }
+                  .btn { display: inline-block; margin-top: 20px; background: #10b981; color: #fff; text-decoration: none; font-weight: 700; padding: 14px 24px; border-radius: 14px; font-size: 16px; }
+                </style>
+                <script>window.onload = function() { window.location.href = '{{deepLink}}'; };</script>
+              </head>
+              <body>
+                <div class="card">
+                  <div style="font-size:44px;">🛒</div>
+                  <h1>Traz pra Gente</h1>
+                  <p><strong>{{nomeHtml}}</strong> enviou um link para vocês se conectarem no app.</p>
+                  <a class="btn" href="{{deepLink}}">Abrir no Traz pra Gente</a>
+                  <p style="font-size:13px;margin-top:18px;">Ao abrir o app, seu pedido de conexão será enviado para aceite.</p>
+                </div>
+              </body>
+              </html>
+              """
+            : """
+              <!DOCTYPE html>
+              <html lang="pt-BR">
+              <head>
+                <meta charset="utf-8" />
+                <meta name="viewport" content="width=device-width, initial-scale=1" />
+                <title>Convite indisponível — Traz pra Gente</title>
+                <style>
+                  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; display: flex; min-height: 100vh; align-items: center; justify-content: center; padding: 20px; }
+                  .card { background: #1e293b; border: 1px solid #334155; border-radius: 20px; max-width: 420px; width: 100%; padding: 28px; text-align: center; }
+                  h1 { font-size: 22px; margin: 12px 0 8px; }
+                  p { color: #94a3b8; font-size: 15px; line-height: 1.5; }
+                </style>
+              </head>
+              <body>
+                <div class="card">
+                  <div style="font-size:40px;">⏱️</div>
+                  <h1>Link indisponível</h1>
+                  <p>Este link de convite expirou, já foi utilizado ou foi revogado. Peça um novo link para seu amigo.</p>
+                </div>
+              </body>
+              </html>
+              """;
+
+        return Results.Content(html, "text/html; charset=utf-8");
+    })
+    .AllowAnonymous();
+
 app.MapControllers();
 app.MapHub<PedidoHub>(SignalRConstants.PedidoHubRoute);
 

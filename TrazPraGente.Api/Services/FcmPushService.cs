@@ -11,6 +11,7 @@ public interface IFcmPushService
     Task NotificarNovoPedidoAsync(Pedido pedido, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarNoMercadoAsync(Pedido pedido, Usuario comprador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoConcluidoAsync(Pedido pedido, Usuario finalizador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
+    Task NotificarNovaSolicitacaoConexaoAsync(Usuario solicitante, Guid destinatarioId, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -87,6 +88,22 @@ public sealed class FcmPushService(
         };
 
         await EnviarParaUsuariosAsync(destinatariosIds, titulo, corpo, dados, cancellationToken);
+    }
+
+    public async Task NotificarNovaSolicitacaoConexaoAsync(
+        Usuario solicitante,
+        Guid destinatarioId,
+        CancellationToken cancellationToken = default)
+    {
+        var titulo = "Novo pedido de conexão";
+        var corpo = $"{solicitante.Nome} quer se conectar com você no Traz pra Gente.";
+        var dados = new Dictionary<string, string>
+        {
+            ["tipo"] = "solicitacao_conexao",
+            ["solicitanteId"] = solicitante.Id.ToString()
+        };
+
+        await EnviarParaUsuariosAsync([destinatarioId], titulo, corpo, dados, cancellationToken);
     }
 
     private async Task EnviarParaUsuariosAsync(
