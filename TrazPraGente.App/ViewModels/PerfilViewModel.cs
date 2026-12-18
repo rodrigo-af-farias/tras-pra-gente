@@ -45,14 +45,15 @@ public sealed partial class PerfilViewModel(
     public bool IsTemaEscuro => TemaSelecionado == AppTheme.Dark;
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
+    private static Color ActiveBg => IsDark ? Color.FromArgb("#EA580C") : Color.FromArgb("#F97316");
     private static Color InactiveBg => IsDark ? Color.FromArgb("#1E1E1E") : Colors.White;
     private static Color InactiveText => IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A");
 
-    public Color SistemaBg => IsTemaSistema ? Color.FromArgb("#10B981") : InactiveBg;
+    public Color SistemaBg => IsTemaSistema ? ActiveBg : InactiveBg;
     public Color SistemaTextColor => IsTemaSistema ? Colors.White : InactiveText;
-    public Color ClaroBg => IsTemaClaro ? Color.FromArgb("#10B981") : InactiveBg;
+    public Color ClaroBg => IsTemaClaro ? ActiveBg : InactiveBg;
     public Color ClaroTextColor => IsTemaClaro ? Colors.White : InactiveText;
-    public Color EscuroBg => IsTemaEscuro ? Color.FromArgb("#10B981") : InactiveBg;
+    public Color EscuroBg => IsTemaEscuro ? ActiveBg : InactiveBg;
     public Color EscuroTextColor => IsTemaEscuro ? Colors.White : InactiveText;
 
     partial void OnMensagemSucessoChanged(string? value)

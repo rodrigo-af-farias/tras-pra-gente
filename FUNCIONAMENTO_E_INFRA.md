@@ -43,7 +43,7 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
 
 5. **`ContatosPage` ("Contatos e Grupos" — `Views/ContatosPage.xaml` + `ContatosViewModel`) — organizada em 3 abas:**
    - **Aba `Contatos`:** lista de **Solicitações Pendentes** (com botões **Aceitar** / **Recusar**) e lista de **Contatos Conectados** (com botão **Remover** + confirmação que desfaz o vínculo dos dois lados via `DELETE /api/conexoes/{id}`).
-   - **Aba `Grupos`:** criação de novos grupos (botão **Criar Grupo**) e listagem de **Meus Grupos**.
+   - **Aba `Grupos`:** criação de novos grupos (botão **Criar Grupo**) e listagem de **Meus Grupos**; tocar em um grupo abre `GrupoDetalhePage` (renomear grupo, adicionar/remover contatos, sair do grupo ou excluir grupo).
    - **Aba `Convidar`:** cartão verde com `CodigoContato` + **Copiar código**, **Copiar link (48h)**, **Enviar link no WhatsApp** (uso único, 48h), **Revogar links ativos** e campo manual para adicionar contato por código.
    - **Regra obrigatória de segurança:** todo pedido de conexão — seja por código manual ou por link — entra como **`Pendente`** e exige aceite explícito de quem recebeu o pedido.
 
@@ -70,7 +70,7 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
   - `GET /convite/{token}` *(anônimo)*: página HTML leve de convite que redireciona para o Deep Link `trazpragente://convite?token={token}` (Android `MainActivity` + iOS `Info.plist`/`AppDelegate`).
   - `UsuariosController` (`/api/usuarios`): `POST sincronizar`, `GET me`, `PUT me/fcm-token`.
   - `ConexoesController` (`/api/conexoes`): `GET`, `POST solicitar`, `PUT {id}/responder`, `DELETE {id}`, `POST convites-link`, `GET convites-link/{token}`, `POST convites-link/{token}/solicitar`, `DELETE convites-link`.
-  - `GruposController` (`/api/grupos`): `GET`, `GET {id}`, `POST`, `POST {id}/membros`, `DELETE {id}/membros/{usuarioId}`.
+  - `GruposController` (`/api/grupos`): `GET`, `GET {id}`, `POST`, `PUT {id}`, `DELETE {id}`, `POST {id}/membros`, `DELETE {id}/membros/{usuarioId}`.
   - `PedidosController` (`/api/pedidos`): `POST`, `GET recebidos`, `GET enviados`, `GET {id}`, `PATCH {id}/status`, `PATCH {pedidoId}/itens/{itemId}`.
 - **Tempo Real & Push:**
   - Hub SignalR self-hosted: `/hubs/pedidos` (`EntrarNoPedido`, `SairDoPedido`; eventos `ItemAtualizado`, `StatusPedidoAtualizado`, `NovoPedidoRecebido`).

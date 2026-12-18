@@ -22,9 +22,14 @@ public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
     public int TotalItens => Pedido.Itens.Count;
     public int ItensComprados => Pedido.Itens.Count(i => i.Comprado);
     public string ProgressoTexto => $"{ItensComprados}/{TotalItens} itens";
+    private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
     public bool IsNoMercado => Pedido.Status == StatusPedido.NoMercado;
-    public Color StatusBadgeBackground => IsNoMercado ? Color.FromArgb("#F59E0B") : Color.FromArgb("#D1FAE5");
-    public Color StatusBadgeTextColor => IsNoMercado ? Colors.White : Color.FromArgb("#064E3B");
+    public Color StatusBadgeBackground => IsNoMercado
+        ? Color.FromArgb("#F59E0B")
+        : (IsDark ? Color.FromArgb("#2D160B") : Color.FromArgb("#FFEDD5"));
+    public Color StatusBadgeTextColor => IsNoMercado
+        ? Colors.White
+        : (IsDark ? Color.FromArgb("#FB923C") : Color.FromArgb("#9A3412"));
     public string StatusBadge => Pedido.Status switch
     {
         StatusPedido.Aberto => "Aberto",
@@ -55,12 +60,13 @@ public sealed partial class HomeViewModel(
     private bool _isAbaPraEuTrazer = true;
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
+    private static Color ActiveTabBg => IsDark ? Color.FromArgb("#EA580C") : Color.FromArgb("#F97316");
     private static Color InactiveTabBg => IsDark ? Color.FromArgb("#1E1E1E") : Colors.White;
     private static Color InactiveTabText => IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A");
 
-    public Color AbaRecebidosBackground => IsAbaPraEuTrazer ? Color.FromArgb("#10B981") : InactiveTabBg;
+    public Color AbaRecebidosBackground => IsAbaPraEuTrazer ? ActiveTabBg : InactiveTabBg;
     public Color AbaRecebidosTextColor => IsAbaPraEuTrazer ? Colors.White : InactiveTabText;
-    public Color AbaEnviadosBackground => IsAbaMeusPedidos ? Color.FromArgb("#10B981") : InactiveTabBg;
+    public Color AbaEnviadosBackground => IsAbaMeusPedidos ? ActiveTabBg : InactiveTabBg;
     public Color AbaEnviadosTextColor => IsAbaMeusPedidos ? Colors.White : InactiveTabText;
 
     [ObservableProperty]

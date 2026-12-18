@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
+             xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             xmlns:dto="clr-namespace:TrazPraGente.Shared.DTOs;assembly=TrazPraGente.Shared"
+             xmlns:controls="clr-namespace:TrazPraGente.App.Views.Controls"
+             x:Class="TrazPraGente.App.Views.GrupoDetalhePage"
+             x:Name="ThisPage"
+             x:DataType="vm:GrupoDetalheViewModel"
+             Title="{Binding TituloPagina}"
+             BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
+
+    <Grid>
+        <Grid RowDefinitions="Auto,*,Auto" Padding="16" RowSpacing="12">
+
+            <!-- Feedback de erro / sucesso -->
+            <VerticalStackLayout Grid.Row="0" Spacing="8">
+                <Border IsVisible="{Binding HasError}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{StaticResource Danger}"
+                        BackgroundColor="#1AEF4444"
+                        Padding="12">
+                    <Label Text="{Binding ErrorMessage}" FontSize="13" TextColor="{StaticResource Danger}" />
+                </Border>
+
+                <Border IsVisible="{Binding TemMensagemSucesso}"
+                        StrokeShape="RoundRectangle 12"
+                        Stroke="{StaticResource Success}"
+                        BackgroundColor="#1A16A34A"
+                        Padding="12">
+                    <Label Text="{Binding MensagemSucesso}" FontSize="13" TextColor="{StaticResource Success}" />
+                </Border>
+            </VerticalStackLayout>
+
+            <ScrollView Grid.Row="1">
+                <VerticalStackLayout Spacing="16">
+
+                    <!-- Renomear Grupo (apenas criador) -->
+                    <VerticalStackLayout IsVisible="{Binding EhCriador}" Spacing="8">
+                        <Label Text="Nome do Grupo"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                            <Entry Grid.Column="0"
+                                   Placeholder="Nome do grupo"
+                                   Text="{Binding NomeGrupo}"
+                                   HeightRequest="48"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            <Button Grid.Column="1"
+                                    Text="Salvar"
+                                    Command="{Binding SalvarNomeCommand}"
+                                    HeightRequest="48"
+                                    Padding="18,0"
+                                    CornerRadius="12"
+                                    FontAttributes="Bold"
+                                    BackgroundColor="{StaticResource Primary}"
+                                    TextColor="{StaticResource White}" />
+                        </Grid>
+                    </VerticalStackLayout>
+
+                    <!-- Membros atuais -->
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Membros do Grupo"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Membros}" Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="vm:GrupoMembroItemViewModel">
+                                    <Border Padding="14,10"
+                                            StrokeShape="RoundRectangle 14"
+                                            Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                                <HorizontalStackLayout Spacing="8">
+                                                    <Label Text="{Binding Nome}"
+                                                           FontSize="15"
+                                                           FontAttributes="Bold"
+                                                           VerticalOptions="Center"
+                                                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                                    <Border IsVisible="{Binding EhCriador}"
+                                                            Padding="8,2"
+                                                            StrokeShape="RoundRectangle 8"
+                                                            StrokeThickness="0"
+                                                            VerticalOptions="Center"
+                                                            BackgroundColor="{AppThemeBinding Light={StaticResource IconTealBgLight}, Dark={StaticResource IconTealBgDark}}">
+                                                        <Label Text="Criador"
+                                                               FontSize="11"
+                                                               FontAttributes="Bold"
+                                                               TextColor="{AppThemeBinding Light={StaticResource IconTealFgLight}, Dark={StaticResource IconTealFgDark}}" />
+                                                    </Border>
+                                                </HorizontalStackLayout>
+                                                <Label Text="{Binding CodigoContato}"
+                                                       FontSize="12"
+                                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                            </VerticalStackLayout>
+
+                                            <Button Grid.Column="1"
+                                                    Text="Remover"
+                                                    IsVisible="{Binding PodeRemover}"
+                                                    Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RemoverMembroCommand}"
+                                                    CommandParameter="{Binding .}"
+                                                    HeightRequest="44"
+                                                    Padding="12,0"
+                                                    CornerRadius="10"
+                                                    FontSize="12"
+                                                    BackgroundColor="Transparent"
+                                                    BorderColor="{StaticResource Danger}"
+                                                    BorderWidth="1"
+                                                    TextColor="{StaticResource Danger}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                    <!-- Adicionar Contatos ao Grupo -->
+                    <VerticalStackLayout Spacing="8">
+                        <Label Text="Adicionar Contatos"
+                               FontSize="15"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                        <Label IsVisible="{Binding SemContatosDisponiveis}"
+                               Text="Todos os seus contatos conectados já estão neste grupo."
+                               FontSize="13"
+                               TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+
+                        <VerticalStackLayout IsVisible="{Binding TemContatosDisponiveis}"
+                                             BindableLayout.ItemsSource="{Binding ContatosDisponiveis}"
+                                             Spacing="8">
+                            <BindableLayout.ItemTemplate>
+                                <DataTemplate x:DataType="dto:UsuarioResumoDto">
+                                    <Border Padding="14,10"
+                                            StrokeShape="RoundRectangle 14"
+                                            Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+                                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                                            <VerticalStackLayout VerticalOptions="Center" Spacing="2">
+                                                <Label Text="{Binding Nome}"
+                                                       FontSize="15"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                                                <Label Text="{Binding CodigoContato}"
+                                                       FontSize="12"
+                                                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                            </VerticalStackLayout>
+
+                                            <Button Grid.Column="1"
+                                                    Text="Adicionar"
+                                                    Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.AdicionarMembroCommand}"
+                                                    CommandParameter="{Binding .}"
+                                                    HeightRequest="44"
+                                                    Padding="14,0"
+                                                    CornerRadius="10"
+                                                    FontSize="13"
+                                                    FontAttributes="Bold"
+                                                    BackgroundColor="{StaticResource Primary}"
+                                                    TextColor="{StaticResource White}" />
+                                        </Grid>
+                                    </Border>
+                                </DataTemplate>
+                            </BindableLayout.ItemTemplate>
+                        </VerticalStackLayout>
+                    </VerticalStackLayout>
+
+                </VerticalStackLayout>
+            </ScrollView>
+
+            <!-- Ação destrutiva: Excluir Grupo (criador) ou Sair do Grupo (membro) -->
+            <VerticalStackLayout Grid.Row="2" Spacing="8">
+                <Button Text="Excluir Grupo"
+                        IsVisible="{Binding EhCriador}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        Command="{Binding ExcluirGrupoCommand}"
+                        HeightRequest="50"
+                        CornerRadius="14"
+                        FontSize="15"
+                        FontAttributes="Bold"
+                        BackgroundColor="Transparent"
+                        BorderColor="{StaticResource Danger}"
+                        BorderWidth="1"
+                        TextColor="{StaticResource Danger}" />
+
+                <Button Text="Sair do Grupo"
+                        IsVisible="{Binding NaoEhCriador}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        Command="{Binding SairDoGrupoCommand}"
+                        HeightRequest="50"
+                        CornerRadius="14"
+                        FontSize="15"
+                        FontAttributes="Bold"
+                        BackgroundColor="Transparent"
+                        BorderColor="{StaticResource Danger}"
+                        BorderWidth="1"
+                        TextColor="{StaticResource Danger}" />
+            </VerticalStackLayout>
+        </Grid>
+
+        <controls:LoadingOverlay />
+    </Grid>
+</ContentPage>

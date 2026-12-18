@@ -62,9 +62,9 @@
                 <Border IsVisible="{Binding TemMensagemSucesso}"
                         StrokeShape="RoundRectangle 12"
                         Stroke="{StaticResource Success}"
-                        BackgroundColor="#1A10B981"
+                        BackgroundColor="#1A16A34A"
                         Padding="12">
-                    <Label Text="{Binding MensagemSucesso}" FontSize="13" TextColor="{StaticResource PrimaryDark}" />
+                    <Label Text="{Binding MensagemSucesso}" FontSize="13" TextColor="{StaticResource Success}" />
                 </Border>
             </VerticalStackLayout>
 
@@ -130,8 +130,21 @@
                                FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
 
-                        <VerticalStackLayout IsVisible="{Binding SemContatos}" Padding="16,32" Spacing="8">
-                            <Label Text="👥" FontSize="40" HorizontalTextAlignment="Center" />
+                        <VerticalStackLayout IsVisible="{Binding SemContatos}" Padding="16,32" Spacing="10">
+                            <Border WidthRequest="64"
+                                    HeightRequest="64"
+                                    StrokeShape="RoundRectangle 18"
+                                    StrokeThickness="0"
+                                    HorizontalOptions="Center"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource IconTealBgLight}, Dark={StaticResource IconTealBgDark}}">
+                                <Path Data="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5s-3 1.34-3 3 1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"
+                                      Fill="{AppThemeBinding Light={StaticResource IconTealFgLightBrush}, Dark={StaticResource IconTealFgDarkBrush}}"
+                                      Aspect="Uniform"
+                                      WidthRequest="32"
+                                      HeightRequest="32"
+                                      HorizontalOptions="Center"
+                                      VerticalOptions="Center" />
+                            </Border>
                             <Label Text="Nenhum contato conectado ainda"
                                    FontSize="16"
                                    FontAttributes="Bold"
@@ -209,8 +222,21 @@
                                FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
 
-                        <VerticalStackLayout IsVisible="{Binding SemGrupos}" Padding="16,32" Spacing="8">
-                            <Label Text="🏠" FontSize="40" HorizontalTextAlignment="Center" />
+                        <VerticalStackLayout IsVisible="{Binding SemGrupos}" Padding="16,32" Spacing="10">
+                            <Border WidthRequest="64"
+                                    HeightRequest="64"
+                                    StrokeShape="RoundRectangle 18"
+                                    StrokeThickness="0"
+                                    HorizontalOptions="Center"
+                                    BackgroundColor="{AppThemeBinding Light={StaticResource IconTealBgLight}, Dark={StaticResource IconTealBgDark}}">
+                                <Path Data="M10 19v-5h4v5c0 .55.45 1 1 1h3c.55 0 1-.45 1-1v-7h1.7c.46 0 .68-.57.33-.87L12.67 3.6c-.38-.34-.96-.34-1.34 0l-8.36 7.53c-.34.3-.13.87.33.87H5v7c0 .55.45 1 1 1h3c.55 0 1-.45 1-1z"
+                                      Fill="{AppThemeBinding Light={StaticResource IconTealFgLightBrush}, Dark={StaticResource IconTealFgDarkBrush}}"
+                                      Aspect="Uniform"
+                                      WidthRequest="32"
+                                      HeightRequest="32"
+                                      HorizontalOptions="Center"
+                                      VerticalOptions="Center" />
+                            </Border>
                             <Label Text="Nenhum grupo criado ainda"
                                    FontSize="16"
                                    FontAttributes="Bold"
@@ -229,8 +255,13 @@
                                             StrokeShape="RoundRectangle 14"
                                             Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
                                             BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-                                        <Grid ColumnDefinitions="*,Auto">
-                                            <Label Text="{Binding Nome}"
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.AbrirGrupoCommand}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="10">
+                                            <Label Grid.Column="0"
+                                                   Text="{Binding Nome}"
                                                    FontSize="16"
                                                    FontAttributes="Bold"
                                                    VerticalOptions="Center"
@@ -238,6 +269,11 @@
                                             <Label Grid.Column="1"
                                                    Text="{Binding Membros.Count, StringFormat='{0} membros'}"
                                                    FontSize="13"
+                                                   VerticalOptions="Center"
+                                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                            <Label Grid.Column="2"
+                                                   Text="›"
+                                                   FontSize="22"
                                                    VerticalOptions="Center"
                                                    TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
                                         </Grid>

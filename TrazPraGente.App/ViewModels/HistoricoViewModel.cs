@@ -28,7 +28,7 @@ public sealed class HistoricoPedidoItem(PedidoResponse pedido)
     }
 
     public bool IsRecusado => Pedido.Status == StatusPedido.Recusado;
-    public Color StatusColor => IsRecusado ? Color.FromArgb("#EF4444") : Color.FromArgb("#10B981");
+    public Color StatusColor => IsRecusado ? Color.FromArgb("#EF4444") : Color.FromArgb("#16A34A");
     public string? MotivoRecusa => Pedido.MotivoRecusa;
     public bool TemMotivoRecusa => !string.IsNullOrWhiteSpace(MotivoRecusa);
 

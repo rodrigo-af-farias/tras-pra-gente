@@ -75,6 +75,7 @@ public static class MauiProgram
         builder.Services.AddTransient<NovoPedidoViewModel>();
         builder.Services.AddTransient<MercadoViewModel>();
         builder.Services.AddTransient<ContatosViewModel>();
+        builder.Services.AddTransient<GrupoDetalheViewModel>();
         builder.Services.AddTransient<PerfilViewModel>();
         builder.Services.AddTransient<HistoricoViewModel>();
 
@@ -84,6 +85,7 @@ public static class MauiProgram
         builder.Services.AddTransient<NovoPedidoPage>();
         builder.Services.AddTransient<MercadoPage>();
         builder.Services.AddTransient<ContatosPage>();
+        builder.Services.AddTransient<GrupoDetalhePage>();
         builder.Services.AddTransient<PerfilPage>();
         builder.Services.AddTransient<HistoricoPage>();
 

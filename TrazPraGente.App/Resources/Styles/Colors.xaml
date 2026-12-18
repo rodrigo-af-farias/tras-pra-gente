@@ -3,19 +3,37 @@
     xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
     xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml">
 
-    <!-- Cores da Marca (Traz pra Gente) -->
-    <Color x:Key="Primary">#10B981</Color>
-    <Color x:Key="PrimaryDark">#059669</Color>
-    <Color x:Key="PrimaryLight">#D1FAE5</Color>
-    <Color x:Key="PrimaryDarkText">#064E3B</Color>
+    <!-- Cores da Marca (Traz pra Gente — Laranja Quente) -->
+    <Color x:Key="Primary">#EA580C</Color>
+    <Color x:Key="PrimaryLightMode">#F97316</Color>
+    <Color x:Key="PrimaryDark">#C2410C</Color>
+    <Color x:Key="PrimaryLight">#FFEDD5</Color>
+    <Color x:Key="PrimaryDarkText">#9A3412</Color>
     <Color x:Key="Secondary">#3B82F6</Color>
     <Color x:Key="SecondaryDarkText">#93C5FD</Color>
     <Color x:Key="Tertiary">#F59E0B</Color>
 
     <!-- Semânticas -->
-    <Color x:Key="Success">#10B981</Color>
-    <Color x:Key="Warning">#F59E0B</Color>
+    <Color x:Key="Success">#16A34A</Color>
+    <Color x:Key="Warning">#D97706</Color>
     <Color x:Key="Danger">#EF4444</Color>
+    <Color x:Key="ActionTeal">#0F766E</Color>
+
+    <!-- Paleta Harmônica de Ícones (Light / Dark) -->
+    <Color x:Key="IconOrangeBgLight">#FFEDD5</Color>
+    <Color x:Key="IconOrangeBgDark">#2D160B</Color>
+    <Color x:Key="IconOrangeFgLight">#EA580C</Color>
+    <Color x:Key="IconOrangeFgDark">#FB923C</Color>
+
+    <Color x:Key="IconTealBgLight">#CCFBF1</Color>
+    <Color x:Key="IconTealBgDark">#0F2928</Color>
+    <Color x:Key="IconTealFgLight">#0D9488</Color>
+    <Color x:Key="IconTealFgDark">#2DD4BF</Color>
+
+    <Color x:Key="IconAmberBgLight">#FEF3C7</Color>
+    <Color x:Key="IconAmberBgDark">#2E2209</Color>
+    <Color x:Key="IconAmberFgLight">#D97706</Color>
+    <Color x:Key="IconAmberFgDark">#FBBF24</Color>
 
     <!-- Superfícies Light / Dark (Escala de Cinza Neutra) -->
     <Color x:Key="PageBackgroundLight">#F4F4F5</Color>
@@ -50,6 +68,13 @@
     <SolidColorBrush x:Key="WarningBrush" Color="{StaticResource Warning}"/>
     <SolidColorBrush x:Key="WhiteBrush" Color="{StaticResource White}"/>
     <SolidColorBrush x:Key="BlackBrush" Color="{StaticResource Black}"/>
+
+    <SolidColorBrush x:Key="IconOrangeFgLightBrush" Color="{StaticResource IconOrangeFgLight}"/>
+    <SolidColorBrush x:Key="IconOrangeFgDarkBrush" Color="{StaticResource IconOrangeFgDark}"/>
+    <SolidColorBrush x:Key="IconTealFgLightBrush" Color="{StaticResource IconTealFgLight}"/>
+    <SolidColorBrush x:Key="IconTealFgDarkBrush" Color="{StaticResource IconTealFgDark}"/>
+    <SolidColorBrush x:Key="IconAmberFgLightBrush" Color="{StaticResource IconAmberFgLight}"/>
+    <SolidColorBrush x:Key="IconAmberFgDarkBrush" Color="{StaticResource IconAmberFgDark}"/>
 
     <SolidColorBrush x:Key="Gray100Brush" Color="{StaticResource Gray100}"/>
     <SolidColorBrush x:Key="Gray200Brush" Color="{StaticResource Gray200}"/>

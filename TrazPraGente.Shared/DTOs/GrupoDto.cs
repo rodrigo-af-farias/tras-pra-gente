@@ -38,6 +38,16 @@ public sealed record CriarGrupoRequest
 }
 
 /// <summary>
+/// Requisição para renomear um grupo existente.
+/// </summary>
+public sealed record AtualizarGrupoRequest
+{
+    [Required(ErrorMessage = "O nome do grupo é obrigatório.")]
+    [StringLength(80, MinimumLength = 2, ErrorMessage = "O nome do grupo deve ter entre 2 e 80 caracteres.")]
+    public required string Nome { get; init; }
+}
+
+/// <summary>
 /// Requisição para adicionar um contato conectado a um grupo existente.
 /// </summary>
 public sealed record AdicionarMembroGrupoRequest

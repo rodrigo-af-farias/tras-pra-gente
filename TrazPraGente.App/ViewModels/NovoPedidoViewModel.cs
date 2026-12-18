@@ -17,32 +17,37 @@ public sealed partial class DestinoPedidoOption(
     public Guid Id { get; } = id;
     public string Nome { get; } = nome;
     public bool EhGrupo { get; } = ehGrupo;
+    public bool EhContato => !EhGrupo;
     public string Subtitulo { get; } = subtitulo;
-    public string Icone => EhGrupo ? "👥" : "👤";
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(CardBackgroundColor))]
     [NotifyPropertyChangedFor(nameof(CardStroke))]
     [NotifyPropertyChangedFor(nameof(CardTitleColor))]
     [NotifyPropertyChangedFor(nameof(CardSubtitleColor))]
+    [NotifyPropertyChangedFor(nameof(IconBrush))]
     private bool _selecionado;
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
 
+    public Brush IconBrush => new SolidColorBrush(Selecionado
+        ? (IsDark ? Color.FromArgb("#FB923C") : Color.FromArgb("#EA580C"))
+        : (IsDark ? Color.FromArgb("#2DD4BF") : Color.FromArgb("#0D9488")));
+
     public Color CardBackgroundColor => Selecionado
-        ? Color.FromArgb("#D1FAE5")
+        ? (IsDark ? Color.FromArgb("#2D160B") : Color.FromArgb("#FFEDD5"))
         : (IsDark ? Color.FromArgb("#1E1E1E") : Colors.White);
 
     public Brush CardStroke => new SolidColorBrush(Selecionado
-        ? Color.FromArgb("#10B981")
+        ? (IsDark ? Color.FromArgb("#EA580C") : Color.FromArgb("#F97316"))
         : (IsDark ? Color.FromArgb("#2E2E32") : Color.FromArgb("#E4E4E7")));
 
     public Color CardTitleColor => Selecionado
-        ? Color.FromArgb("#064E3B")
+        ? (IsDark ? Color.FromArgb("#FDBA74") : Color.FromArgb("#9A3412"))
         : (IsDark ? Color.FromArgb("#F4F4F5") : Color.FromArgb("#18181B"));
 
     public Color CardSubtitleColor => Selecionado
-        ? Color.FromArgb("#065F46")
+        ? (IsDark ? Color.FromArgb("#FB923C") : Color.FromArgb("#C2410C"))
         : (IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A"));
 }
 

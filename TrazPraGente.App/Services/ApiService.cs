@@ -26,7 +26,10 @@ public interface IApiService
     Task RevogarConvitesLinkAsync(CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<GrupoDto>> ListarGruposAsync(CancellationToken cancellationToken = default);
+    Task<GrupoDto> ObterGrupoAsync(Guid grupoId, CancellationToken cancellationToken = default);
     Task<GrupoDto> CriarGrupoAsync(CriarGrupoRequest request, CancellationToken cancellationToken = default);
+    Task<GrupoDto> AtualizarGrupoAsync(Guid grupoId, AtualizarGrupoRequest request, CancellationToken cancellationToken = default);
+    Task ExcluirGrupoAsync(Guid grupoId, CancellationToken cancellationToken = default);
     Task<GrupoDto> AdicionarMembroGrupoAsync(Guid grupoId, Guid usuarioId, CancellationToken cancellationToken = default);
     Task RemoverMembroGrupoAsync(Guid grupoId, Guid usuarioId, CancellationToken cancellationToken = default);
 
@@ -94,8 +97,17 @@ public sealed class ApiService(HttpClient httpClient) : IApiService
     public Task<IReadOnlyList<GrupoDto>> ListarGruposAsync(CancellationToken cancellationToken = default)
         => SendAndReadAsync<IReadOnlyList<GrupoDto>>(() => httpClient.GetAsync("api/grupos", cancellationToken), cancellationToken);
 
+    public Task<GrupoDto> ObterGrupoAsync(Guid grupoId, CancellationToken cancellationToken = default)
+        => SendAndReadAsync<GrupoDto>(() => httpClient.GetAsync($"api/grupos/{grupoId}", cancellationToken), cancellationToken);
+
     public Task<GrupoDto> CriarGrupoAsync(CriarGrupoRequest request, CancellationToken cancellationToken = default)
         => SendAndReadAsync<GrupoDto>(() => httpClient.PostAsJsonAsync("api/grupos", request, JsonOptions, cancellationToken), cancellationToken);
+
+    public Task<GrupoDto> AtualizarGrupoAsync(Guid grupoId, AtualizarGrupoRequest request, CancellationToken cancellationToken = default)
+        => SendAndReadAsync<GrupoDto>(() => httpClient.PutAsJsonAsync($"api/grupos/{grupoId}", request, JsonOptions, cancellationToken), cancellationToken);
+
+    public Task ExcluirGrupoAsync(Guid grupoId, CancellationToken cancellationToken = default)
+        => SendAsync(() => httpClient.DeleteAsync($"api/grupos/{grupoId}", cancellationToken), cancellationToken);
 
     public Task<GrupoDto> AdicionarMembroGrupoAsync(Guid grupoId, Guid usuarioId, CancellationToken cancellationToken = default)
         => SendAndReadAsync<GrupoDto>(() => httpClient.PostAsJsonAsync($"api/grupos/{grupoId}/membros", new AdicionarMembroGrupoRequest { UsuarioId = usuarioId }, JsonOptions, cancellationToken), cancellationToken);

@@ -139,6 +139,81 @@ public sealed class GruposController(
     }
 
     /// <summary>
+    /// Renomeia um grupo existente (apenas o criador do grupo pode renomeá-lo).
+    /// </summary>
+    [HttpPut("{id:guid}")]
+    [ProducesResponseType<GrupoDto>(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<GrupoDto>> Atualizar(
+        Guid id,
+        [FromBody] AtualizarGrupoRequest request,
+        CancellationToken cancellationToken)
+    {
+        var meuId = await currentUser.GetCurrentUsuarioIdAsync(cancellationToken);
+
+        var grupo = await dbContext.Grupos
+            .Include(g => g.Membros)
+                .ThenInclude(m => m.Usuario)
+            .FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
+
+        if (grupo is null)
+        {
+            return NotFound();
+        }
+
+        if (grupo.CriadoPorId != meuId)
+        {
+            return Forbid();
+        }
+
+        grupo.Nome = request.Nome.Trim();
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return Ok(MapToDto(grupo));
+    }
+
+    /// <summary>
+    /// Exclui um grupo e seus pedidos/membros vinculados (apenas o criador do grupo pode excluí-lo).
+    /// </summary>
+    [HttpDelete("{id:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Excluir(Guid id, CancellationToken cancellationToken)
+    {
+        var meuId = await currentUser.GetCurrentUsuarioIdAsync(cancellationToken);
+
+        var grupo = await dbContext.Grupos
+            .FirstOrDefaultAsync(g => g.Id == id, cancellationToken);
+
+        if (grupo is null)
+        {
+            return NotFound();
+        }
+
+        if (grupo.CriadoPorId != meuId)
+        {
+            return Forbid();
+        }
+
+        var pedidosDoGrupo = await dbContext.Pedidos
+            .Where(p => p.GrupoId == id)
+            .ToListAsync(cancellationToken);
+
+        if (pedidosDoGrupo.Count > 0)
+        {
+            dbContext.Pedidos.RemoveRange(pedidosDoGrupo);
+        }
+
+        dbContext.Grupos.Remove(grupo);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        return NoContent();
+    }
+
+    /// <summary>
     /// Adiciona um contato conectado a um grupo do qual o usuário autenticado já participa.
     /// </summary>
     [HttpPost("{id:guid}/membros")]

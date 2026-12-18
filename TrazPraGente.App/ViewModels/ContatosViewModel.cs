@@ -2,6 +2,7 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TrazPraGente.App.Services;
+using TrazPraGente.App.Views;
 using TrazPraGente.Shared.DTOs;
 using TrazPraGente.Shared.Enums;
 
@@ -11,6 +12,8 @@ public sealed partial class ContatosViewModel(
     IApiService apiService,
     IUserSessionService sessionService) : BaseViewModel
 {
+    private bool _dadosCarregados;
+
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(IsAbaContatos))]
     [NotifyPropertyChangedFor(nameof(IsAbaGrupos))]
@@ -36,6 +39,7 @@ public sealed partial class ContatosViewModel(
     private string? _mensagemSucesso;
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
+    private static Color ActiveBg => IsDark ? Color.FromArgb("#EA580C") : Color.FromArgb("#F97316");
     private static Color InactiveBg => IsDark ? Color.FromArgb("#1E1E1E") : Colors.White;
     private static Color InactiveText => IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A");
 
@@ -43,17 +47,17 @@ public sealed partial class ContatosViewModel(
     public bool IsAbaGrupos => AbaSelecionada == "grupos";
     public bool IsAbaConvidar => AbaSelecionada == "convidar";
 
-    public Color AbaContatosBg => IsAbaContatos ? Color.FromArgb("#10B981") : InactiveBg;
+    public Color AbaContatosBg => IsAbaContatos ? ActiveBg : InactiveBg;
     public Color AbaContatosText => IsAbaContatos ? Colors.White : InactiveText;
-    public Color AbaGruposBg => IsAbaGrupos ? Color.FromArgb("#10B981") : InactiveBg;
+    public Color AbaGruposBg => IsAbaGrupos ? ActiveBg : InactiveBg;
     public Color AbaGruposText => IsAbaGrupos ? Colors.White : InactiveText;
-    public Color AbaConvidarBg => IsAbaConvidar ? Color.FromArgb("#10B981") : InactiveBg;
+    public Color AbaConvidarBg => IsAbaConvidar ? ActiveBg : InactiveBg;
     public Color AbaConvidarText => IsAbaConvidar ? Colors.White : InactiveText;
 
     public bool TemMensagemSucesso => !string.IsNullOrWhiteSpace(MensagemSucesso);
     public bool TemPendencias => SolicitacoesRecebidas.Count > 0;
-    public bool SemContatos => Contatos.Count == 0 && !TemPendencias && !IsBusy;
-    public bool SemGrupos => Grupos.Count == 0 && !IsBusy;
+    public bool SemContatos => _dadosCarregados && Contatos.Count == 0 && !TemPendencias;
+    public bool SemGrupos => _dadosCarregados && Grupos.Count == 0;
 
     public ObservableCollection<ConexaoDto> SolicitacoesRecebidas { get; } = new();
     public ObservableCollection<ConexaoDto> Contatos { get; } = new();
@@ -102,30 +106,34 @@ public sealed partial class ContatosViewModel(
 
             await Task.WhenAll(conexoesTask, gruposTask);
 
-            SolicitacoesRecebidas.Clear();
-            Contatos.Clear();
-
-            foreach (var conexao in conexoesTask.Result)
+            await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                if (conexao.Status == StatusConexao.Pendente && !conexao.EnviadaPorMim)
-                {
-                    SolicitacoesRecebidas.Add(conexao);
-                }
-                else if (conexao.Status == StatusConexao.Aceito)
-                {
-                    Contatos.Add(conexao);
-                }
-            }
+                SolicitacoesRecebidas.Clear();
+                Contatos.Clear();
 
-            Grupos.Clear();
-            foreach (var grupo in gruposTask.Result)
-            {
-                Grupos.Add(grupo);
-            }
+                foreach (var conexao in conexoesTask.Result)
+                {
+                    if (conexao.Status == StatusConexao.Pendente && !conexao.EnviadaPorMim)
+                    {
+                        SolicitacoesRecebidas.Add(conexao);
+                    }
+                    else if (conexao.Status == StatusConexao.Aceito)
+                    {
+                        Contatos.Add(conexao);
+                    }
+                }
 
-            OnPropertyChanged(nameof(TemPendencias));
-            OnPropertyChanged(nameof(SemContatos));
-            OnPropertyChanged(nameof(SemGrupos));
+                Grupos.Clear();
+                foreach (var grupo in gruposTask.Result)
+                {
+                    Grupos.Add(grupo);
+                }
+
+                _dadosCarregados = true;
+                OnPropertyChanged(nameof(TemPendencias));
+                OnPropertyChanged(nameof(SemContatos));
+                OnPropertyChanged(nameof(SemGrupos));
+            });
         });
     }
 
@@ -296,6 +304,17 @@ public sealed partial class ContatosViewModel(
         });
     }
 
+    [RelayCommand]
+    private Task AbrirGrupoAsync(GrupoDto? grupo)
+    {
+        if (grupo is null || IsBusy || Shell.Current is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        return Shell.Current.GoToAsync($"{nameof(GrupoDetalhePage)}?grupoId={grupo.Id}");
+    }
+
     private async Task CarregarDadosInternalAsync()
     {
         var conexoesTask = apiService.ListarConexoesAsync();
@@ -303,29 +322,33 @@ public sealed partial class ContatosViewModel(
 
         await Task.WhenAll(conexoesTask, gruposTask);
 
-        SolicitacoesRecebidas.Clear();
-        Contatos.Clear();
-
-        foreach (var conexao in conexoesTask.Result)
+        await MainThread.InvokeOnMainThreadAsync(() =>
         {
-            if (conexao.Status == StatusConexao.Pendente && !conexao.EnviadaPorMim)
-            {
-                SolicitacoesRecebidas.Add(conexao);
-            }
-            else if (conexao.Status == StatusConexao.Aceito)
-            {
-                Contatos.Add(conexao);
-            }
-        }
+            SolicitacoesRecebidas.Clear();
+            Contatos.Clear();
 
-        Grupos.Clear();
-        foreach (var grupo in gruposTask.Result)
-        {
-            Grupos.Add(grupo);
-        }
+            foreach (var conexao in conexoesTask.Result)
+            {
+                if (conexao.Status == StatusConexao.Pendente && !conexao.EnviadaPorMim)
+                {
+                    SolicitacoesRecebidas.Add(conexao);
+                }
+                else if (conexao.Status == StatusConexao.Aceito)
+                {
+                    Contatos.Add(conexao);
+                }
+            }
 
-        OnPropertyChanged(nameof(TemPendencias));
-        OnPropertyChanged(nameof(SemContatos));
-        OnPropertyChanged(nameof(SemGrupos));
+            Grupos.Clear();
+            foreach (var grupo in gruposTask.Result)
+            {
+                Grupos.Add(grupo);
+            }
+
+            _dadosCarregados = true;
+            OnPropertyChanged(nameof(TemPendencias));
+            OnPropertyChanged(nameof(SemContatos));
+            OnPropertyChanged(nameof(SemGrupos));
+        });
     }
 }
