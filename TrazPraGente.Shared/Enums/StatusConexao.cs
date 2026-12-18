@@ -1,7 +1,7 @@
 namespace TrazPraGente.Shared.Enums;
 
 /// <summary>
-/// Estado da conexão de amizade entre dois usuários.
+/// Estado da conexão de contato entre dois usuários.
 /// </summary>
 public enum StatusConexao
 {

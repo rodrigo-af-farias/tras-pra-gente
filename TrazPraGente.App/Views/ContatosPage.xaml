@@ -4,9 +4,9 @@
              xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
              xmlns:dto="clr-namespace:TrazPraGente.Shared.DTOs;assembly=TrazPraGente.Shared"
              xmlns:controls="clr-namespace:TrazPraGente.App.Views.Controls"
-             x:Class="TrazPraGente.App.Views.AmigosPage"
+             x:Class="TrazPraGente.App.Views.ContatosPage"
              x:Name="ThisPage"
-             x:DataType="vm:AmigosViewModel"
+             x:DataType="vm:ContatosViewModel"
              Title="Contatos e Grupos"
              BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
 
@@ -18,13 +18,13 @@
                 <Button Grid.Column="0"
                         Text="Contatos"
                         Command="{Binding SelecionarAbaCommand}"
-                        CommandParameter="amigos"
+                        CommandParameter="contatos"
                         HeightRequest="46"
                         CornerRadius="12"
                         FontSize="14"
                         FontAttributes="Bold"
-                        BackgroundColor="{Binding AbaAmigosBg}"
-                        TextColor="{Binding AbaAmigosText}" />
+                        BackgroundColor="{Binding AbaContatosBg}"
+                        TextColor="{Binding AbaContatosText}" />
 
                 <Button Grid.Column="1"
                         Text="Grupos"
@@ -72,8 +72,8 @@
             <ScrollView Grid.Row="2">
                 <VerticalStackLayout Spacing="16">
 
-                    <!-- ABA 1: AMIGOS -->
-                    <VerticalStackLayout IsVisible="{Binding IsAbaAmigos}" Spacing="14">
+                    <!-- ABA 1: CONTATOS -->
+                    <VerticalStackLayout IsVisible="{Binding IsAbaContatos}" Spacing="14">
 
                         <!-- Solicitações pendentes -->
                         <VerticalStackLayout IsVisible="{Binding TemPendencias}" Spacing="8">
@@ -91,11 +91,11 @@
                                                 BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
                                             <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="8">
                                                 <VerticalStackLayout VerticalOptions="Center">
-                                                    <Label Text="{Binding Amigo.Nome}"
+                                                    <Label Text="{Binding Contato.Nome}"
                                                            FontSize="15"
                                                            FontAttributes="Bold"
                                                            TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                                                    <Label Text="{Binding Amigo.CodigoAmigo}"
+                                                    <Label Text="{Binding Contato.CodigoContato}"
                                                            FontSize="12"
                                                            TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
                                                 </VerticalStackLayout>
@@ -130,7 +130,7 @@
                                FontAttributes="Bold"
                                TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
 
-                        <VerticalStackLayout IsVisible="{Binding SemAmigos}" Padding="16,32" Spacing="8">
+                        <VerticalStackLayout IsVisible="{Binding SemContatos}" Padding="16,32" Spacing="8">
                             <Label Text="👥" FontSize="40" HorizontalTextAlignment="Center" />
                             <Label Text="Nenhum contato conectado ainda"
                                    FontSize="16"
@@ -143,7 +143,7 @@
                                    TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
                         </VerticalStackLayout>
 
-                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Amigos}" Spacing="8">
+                        <VerticalStackLayout BindableLayout.ItemsSource="{Binding Contatos}" Spacing="8">
                             <BindableLayout.ItemTemplate>
                                 <DataTemplate x:DataType="dto:ConexaoDto">
                                     <Border Padding="14,10"
@@ -152,11 +152,11 @@
                                             BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
                                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
                                             <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                                                <Label Text="{Binding Amigo.Nome}"
+                                                <Label Text="{Binding Contato.Nome}"
                                                        FontSize="15"
                                                        FontAttributes="Bold"
                                                        TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                                                <Label Text="{Binding Amigo.CodigoAmigo}"
+                                                <Label Text="{Binding Contato.CodigoContato}"
                                                        FontSize="12"
                                                        TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
                                             </VerticalStackLayout>
@@ -259,7 +259,7 @@
                                 <Label Text="Seu Código de Contato"
                                        FontSize="13"
                                        TextColor="{StaticResource PrimaryLight}" />
-                                <Label Text="{Binding MeuCodigoAmigo}"
+                                <Label Text="{Binding MeuCodigoContato}"
                                        FontSize="26"
                                        FontAttributes="Bold"
                                        TextColor="{StaticResource White}" />

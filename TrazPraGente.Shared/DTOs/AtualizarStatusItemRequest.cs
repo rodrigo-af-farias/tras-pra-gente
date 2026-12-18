@@ -43,6 +43,7 @@ public sealed record PedidoStatusAtualizadoEvent
 {
     public required Guid PedidoId { get; init; }
     public required StatusPedido Status { get; init; }
+    public string? MotivoRecusa { get; init; }
     public required Guid AtualizadoPorId { get; init; }
     public required string AtualizadoPorNome { get; init; }
     public required DateTime AtualizadoEmUtc { get; init; }

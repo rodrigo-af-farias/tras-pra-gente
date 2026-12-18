@@ -33,7 +33,7 @@
 
             <Button Grid.Column="1"
                     Text="👥 Contatos"
-                    Command="{Binding AbrirAmigosCommand}"
+                    Command="{Binding AbrirContatosCommand}"
                     MinimumWidthRequest="110"
                     HeightRequest="46"
                     CornerRadius="12"

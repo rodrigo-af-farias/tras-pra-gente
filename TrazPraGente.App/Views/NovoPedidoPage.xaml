@@ -14,7 +14,7 @@
         <ScrollView Grid.Row="0">
             <VerticalStackLayout Spacing="14">
 
-                <!-- 1. Carrossel horizontal de Destinos (Amigos e Grupos) -->
+                <!-- 1. Carrossel horizontal de Destinos (Contatos e Grupos) -->
                 <Label Text="Para quem?"
                        FontSize="15"
                        FontAttributes="Bold"

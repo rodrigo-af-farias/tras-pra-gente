@@ -7,8 +7,8 @@
 ## 1. Fluxos e Regras de Negócio do App
 
 O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máximo 3 toques):
-1. **Para mim (`Minha lista`):** o usuário cria uma lista de compras pessoal (`DestinatarioId == SolicitanteId`). Não exige conexão de amizade e aparece tanto em **"Pra eu trazer"** quanto em **"Meus pedidos"** para o usuário riscar no mercado.
-2. **1-para-1 (Amigo):** pedido enviado para um amigo com conexão `Aceito` (`DestinatarioId != SolicitanteId`). Aparece em **"Meus pedidos"** do solicitante e em **"Pra eu trazer"** do destinatário.
+1. **Para mim (`Minha lista`):** o usuário cria uma lista de compras pessoal (`DestinatarioId == SolicitanteId`). Não exige conexão prévia e aparece tanto em **"Pra eu trazer"** quanto em **"Meus pedidos"** para o usuário riscar no mercado.
+2. **1-para-1 (Contato):** pedido enviado para um contato com conexão `Aceito` (`DestinatarioId != SolicitanteId`). Aparece em **"Meus pedidos"** do solicitante e em **"Pra eu trazer"** do destinatário.
 3. **Grupo (ex: "Casa", "Churrasco"):** pedido enviado para um grupo do qual o solicitante é membro (`GrupoId != null`). Aparece em **"Meus pedidos"** do solicitante e em **"Pra eu trazer"** dos demais membros do grupo.
 
 ---
@@ -18,17 +18,17 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
 1. **`LoginPage` (`Views/LoginPage.xaml` + `LoginViewModel`):**
    - **Android:** botão **Continuar com Google** (`GoogleSignInHelper` nativo -> troca `IdToken` no `FirebaseAuth.Instance`).
    - **iOS:** botão **Continuar com Apple** (`AppleSignInHelper` via `AppleSignInAuthenticator` + `OAuthProvider("apple.com")`) + **Continuar com Google**.
-   - Ao autenticar, chama `POST /api/usuarios/sincronizar` (cria usuário e gera `CodigoAmigo` único no primeiro acesso), registra token FCM (`PushService`), conecta SignalR (`SignalRService`) e navega para `//HomePage`.
+   - Ao autenticar, chama `POST /api/usuarios/sincronizar` (cria usuário e gera `CodigoContato` único no primeiro acesso), registra token FCM (`PushService`), conecta SignalR (`SignalRService`) e navega para `//HomePage`.
    - Ao reabrir o app com sessão ativa, `VerificarSessaoAsync` sincroniza automaticamente e vai direto para `//HomePage`.
 
 2. **`HomePage` — "Radar do Dia" (`Views/HomePage.xaml` + `HomeViewModel`):**
    - **Aba `Pra eu trazer`:** chama `GET /api/pedidos/recebidos` (pedidos direcionados a mim — inclusive *"Para mim"* — ou a grupos dos quais participo).
    - **Aba `Meus pedidos`:** chama `GET /api/pedidos/enviados` (pedidos criados por mim).
    - Atualiza automaticamente ao vivo via SignalR (`NovoPedidoRecebido` e `StatusPedidoAtualizado`).
-   - Botão superior **`👥 Amigos`** abre `AmigosPage`; botão fixo no rodapé **`+ Novo Traz pra Gente`** abre `NovoPedidoPage`; toque em qualquer card abre `MercadoPage`.
+   - Botão superior **`👥 Contatos`** abre `ContatosPage`; botão fixo no rodapé **`+ Novo Traz pra Gente`** abre `NovoPedidoPage`; toque em qualquer card abre `MercadoPage`.
 
 3. **`NovoPedidoPage` (`Views/NovoPedidoPage.xaml` + `NovoPedidoViewModel`):**
-   - Carrossel horizontal **Para quem?**: lista Grupos, Amigos aceitos e sempre inclui **`Para mim (Minha lista)`** (auto-selecionado se não houver outro destino).
+   - Carrossel horizontal **Para quem?**: lista Grupos, Contatos aceitos e sempre inclui **`Para mim (Minha lista)`** (auto-selecionado se não houver outro destino).
    - Chips rápidos de título (`Padaria`, `Mercado`, `Farmácia`, `Churrasco`) + campo de título opcional.
    - Input contínuo de itens (`Enter` adiciona e retorna foco automático) + quantidade/observação opcionais + chips de itens recorrentes (`Pão de sal`, `Leite`, `Café`, `Manteiga`, `Carvão`, `Gelo`, `Água`).
    - Botão verde **`Enviar Pedido`** chama `POST /api/pedidos` e retorna para `HomePage`.
@@ -39,22 +39,23 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
    - Linhas grandes (`MinimumHeightRequest="68"`) para uso com uma mão: **1 toque** risca/desrisca o item (`Comprado`) com atualização otimista + `PATCH /api/pedidos/{pedidoId}/itens/{itemId}`.
    - Botão discreto **`Não tinha`**: marca `EmFalta = true` (destacando o item em âmbar).
    - Botão **`Finalizar Compra`**: muda status para `Concluido` (envia SignalR + Push FCM com resumo de comprados/em falta) e retorna.
+   - Botão **`Não posso ir`** (exibido apenas para o destinatário em pedidos 1-para-1 ativos): abre prompt opcional de motivo (`MotivoRecusa`, até 240 caracteres), muda status para `Recusado` (envia SignalR + Push FCM `pedido_recusado` ao solicitante), remove das listas ativas e retorna. Em pedidos recusados, exibe o motivo no cabeçalho em modo leitura.
 
-5. **`AmigosPage` ("Contatos e Grupos" — `Views/AmigosPage.xaml` + `AmigosViewModel`) — organizada em 3 abas:**
+5. **`ContatosPage` ("Contatos e Grupos" — `Views/ContatosPage.xaml` + `ContatosViewModel`) — organizada em 3 abas:**
    - **Aba `Contatos`:** lista de **Solicitações Pendentes** (com botões **Aceitar** / **Recusar**) e lista de **Contatos Conectados** (com botão **Remover** + confirmação que desfaz o vínculo dos dois lados via `DELETE /api/conexoes/{id}`).
    - **Aba `Grupos`:** criação de novos grupos (botão **Criar Grupo**) e listagem de **Meus Grupos**.
-   - **Aba `Convidar`:** cartão verde com `CodigoAmigo` + **Copiar código**, **Copiar link (48h)**, **Enviar link no WhatsApp** (uso único, 48h), **Revogar links ativos** e campo manual para adicionar contato por código.
+   - **Aba `Convidar`:** cartão verde com `CodigoContato` + **Copiar código**, **Copiar link (48h)**, **Enviar link no WhatsApp** (uso único, 48h), **Revogar links ativos** e campo manual para adicionar contato por código.
    - **Regra obrigatória de segurança:** todo pedido de conexão — seja por código manual ou por link — entra como **`Pendente`** e exige aceite explícito de quem recebeu o pedido.
 
 6. **`PerfilPage` — "Minha Conta" (`Views/PerfilPage.xaml` + `PerfilViewModel`):**
    - Acessível tocando no nome do usuário no cabeçalho da `HomePage`.
-   - Exibe nome, e-mail, `CodigoAmigo` (com cópia rápida) e plano (`Free`/`Pro`).
+   - Exibe nome, e-mail, `CodigoContato` (com cópia rápida) e plano (`Free`/`Pro`).
    - Seletor de **Aparência** (`Automático` / `Claro` / `Escuro`), persistido via `ThemeService` (`Preferences`) e aplicado automaticamente na abertura do app.
    - Atalho para **Histórico de compras** (`HistoricoPage`) e botão **Sair da conta** (`SignOutAsync` + desconexão do SignalR).
 
 7. **`HistoricoPage` (`Views/HistoricoPage.xaml` + `HistoricoViewModel`):**
-   - Consulta `GET /api/pedidos/recebidos?incluirConcluidos=true` e `GET /api/pedidos/enviados?incluirConcluidos=true`, filtra `StatusPedido.Concluido`, deduplica (para listas *"Para mim"*) e ordena por `ConcluidoEm` mais recente.
-   - Tocar em uma compra concluída abre a `MercadoPage` em modo leitura com os itens comprados e em falta.
+   - Consulta `GET /api/pedidos/recebidos?incluirConcluidos=true` e `GET /api/pedidos/enviados?incluirConcluidos=true`, filtra `StatusPedido.Concluido` e `StatusPedido.Recusado`, deduplica (para listas *"Para mim"*) e ordena por `ConcluidoEm` mais recente.
+   - Exibe status e motivo da recusa (quando houver); tocar em qualquer item abre a `MercadoPage` em modo leitura.
 
 ---
 
@@ -73,7 +74,7 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
   - `PedidosController` (`/api/pedidos`): `POST`, `GET recebidos`, `GET enviados`, `GET {id}`, `PATCH {id}/status`, `PATCH {pedidoId}/itens/{itemId}`.
 - **Tempo Real & Push:**
   - Hub SignalR self-hosted: `/hubs/pedidos` (`EntrarNoPedido`, `SairDoPedido`; eventos `ItemAtualizado`, `StatusPedidoAtualizado`, `NovoPedidoRecebido`).
-  - Push FCM (`FcmPushService`): dispara notificações em `novo_pedido`, `no_mercado` e `pedido_concluido`, limpando tokens expirados automaticamente.
+  - Push FCM (`FcmPushService`): dispara notificações em `novo_pedido`, `no_mercado`, `pedido_concluido` e `pedido_recusado`, limpando tokens expirados automaticamente.
 
 ---
 

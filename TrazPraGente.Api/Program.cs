@@ -237,7 +237,7 @@ app.MapGet("/convite/{token}", async (string token, AppDbContext dbContext, Canc
             && convite.UsosAtuais < convite.MaxUsos;
 
         var deepLink = $"trazpragente://convite?token={Uri.EscapeDataString(tokenLimpo)}";
-        var nomeHtml = System.Net.WebUtility.HtmlEncode(convite?.CriadoPor.Nome ?? "Um amigo");
+        var nomeHtml = System.Net.WebUtility.HtmlEncode(convite?.CriadoPor.Nome ?? "Um contato");
 
         var html = valido
             ? $$"""
@@ -285,7 +285,7 @@ app.MapGet("/convite/{token}", async (string token, AppDbContext dbContext, Canc
                 <div class="card">
                   <div style="font-size:40px;">⏱️</div>
                   <h1>Link indisponível</h1>
-                  <p>Este link de convite expirou, já foi utilizado ou foi revogado. Peça um novo link para seu amigo.</p>
+                  <p>Este link de convite expirou, já foi utilizado ou foi revogado. Peça um novo link para seu contato.</p>
                 </div>
               </body>
               </html>

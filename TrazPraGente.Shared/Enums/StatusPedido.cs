@@ -8,5 +8,6 @@ public enum StatusPedido
     Aberto = 0,
     NoMercado = 1,
     Concluido = 2,
-    Cancelado = 3
+    Cancelado = 3,
+    Recusado = 4
 }

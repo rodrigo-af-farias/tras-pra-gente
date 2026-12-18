@@ -10,6 +10,7 @@ public sealed class Pedido
     public Guid? DestinatarioId { get; set; }
     public Guid? GrupoId { get; set; }
     public StatusPedido Status { get; set; } = StatusPedido.Aberto;
+    public string? MotivoRecusa { get; set; }
     public DateTime CriadoEm { get; set; } = DateTime.UtcNow;
     public DateTime? ConcluidoEm { get; set; }
 

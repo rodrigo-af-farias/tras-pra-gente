@@ -28,7 +28,7 @@
 
                     <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" ColumnSpacing="10">
                         <VerticalStackLayout VerticalOptions="Center" Spacing="2">
-                            <Label Text="{Binding CodigoAmigo}"
+                            <Label Text="{Binding CodigoContato}"
                                    FontSize="16"
                                    FontAttributes="Bold"
                                    TextColor="{StaticResource Primary}" />

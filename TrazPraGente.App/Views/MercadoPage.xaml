@@ -18,7 +18,7 @@
                 StrokeShape="RoundRectangle 16"
                 Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
                 BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-            <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="10">
+            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="10">
                 <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
                     <Label Text="{Binding Subtitulo}"
                            FontSize="14"
@@ -34,7 +34,7 @@
                        FontSize="13"
                        FontAttributes="Bold"
                        VerticalOptions="Center"
-                       TextColor="{StaticResource Primary}" />
+                       TextColor="{Binding StatusColor}" />
 
                 <Button Grid.Row="1" Grid.ColumnSpan="2"
                         Text="🛒 Tô indo / No mercado"
@@ -46,6 +46,17 @@
                         FontAttributes="Bold"
                         BackgroundColor="{StaticResource Warning}"
                         TextColor="{StaticResource White}" />
+
+                <Border Grid.Row="2" Grid.ColumnSpan="2"
+                        IsVisible="{Binding TemMotivoRecusa}"
+                        StrokeShape="RoundRectangle 10"
+                        Stroke="{StaticResource Danger}"
+                        BackgroundColor="#1AEF4444"
+                        Padding="10,8">
+                    <Label Text="{Binding MotivoRecusa, StringFormat='Motivo da recusa: {0}'}"
+                           FontSize="13"
+                           TextColor="{StaticResource Danger}" />
+                </Border>
             </Grid>
         </Border>
 
@@ -132,18 +143,32 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- Botão Finalizar Compra -->
-        <Button Grid.Row="3"
-                Text="Finalizar Compra"
-                IsVisible="{Binding PodeFinalizar}"
-                IsEnabled="{Binding IsNotBusy}"
-                Command="{Binding FinalizarCompraCommand}"
-                HeightRequest="56"
-                CornerRadius="16"
-                FontSize="17"
-                FontAttributes="Bold"
-                BackgroundColor="{StaticResource Primary}"
-                TextColor="{StaticResource White}" />
+        <!-- Ações de conclusão ou recusa -->
+        <VerticalStackLayout Grid.Row="3" Spacing="8">
+            <Button Text="Finalizar Compra"
+                    IsVisible="{Binding PodeFinalizar}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Command="{Binding FinalizarCompraCommand}"
+                    HeightRequest="56"
+                    CornerRadius="16"
+                    FontSize="17"
+                    FontAttributes="Bold"
+                    BackgroundColor="{StaticResource Primary}"
+                    TextColor="{StaticResource White}" />
+
+            <Button Text="Não posso ir"
+                    IsVisible="{Binding PodeRecusar}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Command="{Binding RecusarPedidoCommand}"
+                    HeightRequest="48"
+                    CornerRadius="14"
+                    FontSize="15"
+                    FontAttributes="Bold"
+                    BackgroundColor="Transparent"
+                    BorderColor="{StaticResource Danger}"
+                    BorderWidth="1"
+                    TextColor="{StaticResource Danger}" />
+        </VerticalStackLayout>
         </Grid>
 
         <controls:LoadingOverlay />

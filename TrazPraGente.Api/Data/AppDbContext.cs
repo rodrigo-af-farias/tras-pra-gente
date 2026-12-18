@@ -33,7 +33,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.Property(u => u.Email)
                 .HasMaxLength(200);
 
-            entity.Property(u => u.CodigoAmigo)
+            entity.Property(u => u.CodigoContato)
                 .IsRequired()
                 .HasMaxLength(50);
 
@@ -47,7 +47,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
                 .IsRequired();
 
             entity.HasIndex(u => u.FirebaseUid).IsUnique();
-            entity.HasIndex(u => u.CodigoAmigo).IsUnique();
+            entity.HasIndex(u => u.CodigoContato).IsUnique();
         });
 
         modelBuilder.Entity<Conexao>(entity =>
@@ -122,6 +122,9 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
 
             entity.Property(p => p.Titulo)
                 .HasMaxLength(80);
+
+            entity.Property(p => p.MotivoRecusa)
+                .HasMaxLength(240);
 
             entity.Property(p => p.Status).IsRequired();
             entity.Property(p => p.CriadoEm).IsRequired();

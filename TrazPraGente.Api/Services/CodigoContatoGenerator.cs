@@ -5,9 +5,9 @@ using System.Text;
 namespace TrazPraGente.Api.Services;
 
 /// <summary>
-/// Gera códigos amigáveis únicos no formato PRIMEIRONOME#849.
+/// Gera códigos de contato únicos no formato PRIMEIRONOME#849.
 /// </summary>
-public static class CodigoAmigoGenerator
+public static class CodigoContatoGenerator
 {
     public static string Gerar(string nome, int digitos = 3)
     {

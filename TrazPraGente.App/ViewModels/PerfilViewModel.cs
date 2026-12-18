@@ -19,7 +19,7 @@ public sealed partial class PerfilViewModel(
     private string _email = string.Empty;
 
     [ObservableProperty]
-    private string _codigoAmigo = "---";
+    private string _codigoContato = "---";
 
     [ObservableProperty]
     private string _planoTexto = "Plano Gratuito";
@@ -82,7 +82,7 @@ public sealed partial class PerfilViewModel(
     {
         Nome = perfil.Nome;
         Email = perfil.Email ?? "E-mail privado";
-        CodigoAmigo = perfil.CodigoAmigo;
+        CodigoContato = perfil.CodigoContato;
         PlanoTexto = $"Plano {perfil.Plano}";
     }
 
@@ -111,12 +111,12 @@ public sealed partial class PerfilViewModel(
     [RelayCommand]
     private async Task CopiarCodigoAsync()
     {
-        if (string.IsNullOrWhiteSpace(CodigoAmigo) || CodigoAmigo == "---")
+        if (string.IsNullOrWhiteSpace(CodigoContato) || CodigoContato == "---")
         {
             return;
         }
 
-        await Clipboard.Default.SetTextAsync(CodigoAmigo);
+        await Clipboard.Default.SetTextAsync(CodigoContato);
         MensagemSucesso = "Código copiado!";
     }
 

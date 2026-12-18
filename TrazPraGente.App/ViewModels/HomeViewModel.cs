@@ -31,6 +31,7 @@ public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
         StatusPedido.NoMercado => "No mercado",
         StatusPedido.Concluido => "Concluído",
         StatusPedido.Cancelado => "Cancelado",
+        StatusPedido.Recusado => "Recusado",
         _ => string.Empty
     };
 }
@@ -281,7 +282,7 @@ public sealed partial class HomeViewModel(
     private Task AbrirNovoPedidoAsync() => Shell.Current.GoToAsync(nameof(NovoPedidoPage));
 
     [RelayCommand]
-    private Task AbrirAmigosAsync() => Shell.Current.GoToAsync(nameof(AmigosPage));
+    private Task AbrirContatosAsync() => Shell.Current.GoToAsync(nameof(ContatosPage));
 
     [RelayCommand]
     private Task AbrirPerfilAsync() => Shell.Current.GoToAsync(nameof(PerfilPage));
@@ -303,7 +304,7 @@ public sealed partial class HomeViewModel(
     private void OnStatusPedidoAtualizado(PedidoStatusAtualizadoEvent evento)
         => MainThread.BeginInvokeOnMainThread(async () =>
         {
-            if (evento.Status is StatusPedido.Concluido or StatusPedido.Cancelado)
+            if (evento.Status is StatusPedido.Concluido or StatusPedido.Cancelado or StatusPedido.Recusado)
             {
                 RemoverPedidoLocal(evento.PedidoId);
             }

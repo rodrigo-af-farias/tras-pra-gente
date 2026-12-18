@@ -9,7 +9,7 @@ public sealed record GrupoMembroDto
 {
     public required Guid UsuarioId { get; init; }
     public required string Nome { get; init; }
-    public required string CodigoAmigo { get; init; }
+    public required string CodigoContato { get; init; }
     public required DateTime EntrouEm { get; init; }
 }
 
@@ -38,7 +38,7 @@ public sealed record CriarGrupoRequest
 }
 
 /// <summary>
-/// Requisição para adicionar um amigo conectado a um grupo existente.
+/// Requisição para adicionar um contato conectado a um grupo existente.
 /// </summary>
 public sealed record AdicionarMembroGrupoRequest
 {

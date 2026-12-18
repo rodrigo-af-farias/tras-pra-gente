@@ -8,7 +8,7 @@ public sealed class Usuario
     public required string FirebaseUid { get; set; }
     public required string Nome { get; set; }
     public string? Email { get; set; }
-    public required string CodigoAmigo { get; set; }
+    public required string CodigoContato { get; set; }
     public string? FcmToken { get; set; }
     public PlanoUsuario Plano { get; set; } = PlanoUsuario.Free;
     public DateTime? PlanoExpiraEm { get; set; }

@@ -7,24 +7,24 @@ using TrazPraGente.Shared.Enums;
 
 namespace TrazPraGente.App.ViewModels;
 
-public sealed partial class AmigosViewModel(
+public sealed partial class ContatosViewModel(
     IApiService apiService,
     IUserSessionService sessionService) : BaseViewModel
 {
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(IsAbaAmigos))]
+    [NotifyPropertyChangedFor(nameof(IsAbaContatos))]
     [NotifyPropertyChangedFor(nameof(IsAbaGrupos))]
     [NotifyPropertyChangedFor(nameof(IsAbaConvidar))]
-    [NotifyPropertyChangedFor(nameof(AbaAmigosBg))]
-    [NotifyPropertyChangedFor(nameof(AbaAmigosText))]
+    [NotifyPropertyChangedFor(nameof(AbaContatosBg))]
+    [NotifyPropertyChangedFor(nameof(AbaContatosText))]
     [NotifyPropertyChangedFor(nameof(AbaGruposBg))]
     [NotifyPropertyChangedFor(nameof(AbaGruposText))]
     [NotifyPropertyChangedFor(nameof(AbaConvidarBg))]
     [NotifyPropertyChangedFor(nameof(AbaConvidarText))]
-    private string _abaSelecionada = "amigos";
+    private string _abaSelecionada = "contatos";
 
     [ObservableProperty]
-    private string _meuCodigoAmigo = "---";
+    private string _meuCodigoContato = "---";
 
     [ObservableProperty]
     private string _codigoBusca = string.Empty;
@@ -39,12 +39,12 @@ public sealed partial class AmigosViewModel(
     private static Color InactiveBg => IsDark ? Color.FromArgb("#1E1E1E") : Colors.White;
     private static Color InactiveText => IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A");
 
-    public bool IsAbaAmigos => AbaSelecionada == "amigos";
+    public bool IsAbaContatos => AbaSelecionada == "contatos";
     public bool IsAbaGrupos => AbaSelecionada == "grupos";
     public bool IsAbaConvidar => AbaSelecionada == "convidar";
 
-    public Color AbaAmigosBg => IsAbaAmigos ? Color.FromArgb("#10B981") : InactiveBg;
-    public Color AbaAmigosText => IsAbaAmigos ? Colors.White : InactiveText;
+    public Color AbaContatosBg => IsAbaContatos ? Color.FromArgb("#10B981") : InactiveBg;
+    public Color AbaContatosText => IsAbaContatos ? Colors.White : InactiveText;
     public Color AbaGruposBg => IsAbaGrupos ? Color.FromArgb("#10B981") : InactiveBg;
     public Color AbaGruposText => IsAbaGrupos ? Colors.White : InactiveText;
     public Color AbaConvidarBg => IsAbaConvidar ? Color.FromArgb("#10B981") : InactiveBg;
@@ -52,11 +52,11 @@ public sealed partial class AmigosViewModel(
 
     public bool TemMensagemSucesso => !string.IsNullOrWhiteSpace(MensagemSucesso);
     public bool TemPendencias => SolicitacoesRecebidas.Count > 0;
-    public bool SemAmigos => Amigos.Count == 0 && !TemPendencias && !IsBusy;
+    public bool SemContatos => Contatos.Count == 0 && !TemPendencias && !IsBusy;
     public bool SemGrupos => Grupos.Count == 0 && !IsBusy;
 
     public ObservableCollection<ConexaoDto> SolicitacoesRecebidas { get; } = new();
-    public ObservableCollection<ConexaoDto> Amigos { get; } = new();
+    public ObservableCollection<ConexaoDto> Contatos { get; } = new();
     public ObservableCollection<GrupoDto> Grupos { get; } = new();
 
     partial void OnMensagemSucessoChanged(string? value)
@@ -78,8 +78,8 @@ public sealed partial class AmigosViewModel(
     [RelayCommand]
     private async Task CarregarDadosAsync()
     {
-        OnPropertyChanged(nameof(AbaAmigosBg));
-        OnPropertyChanged(nameof(AbaAmigosText));
+        OnPropertyChanged(nameof(AbaContatosBg));
+        OnPropertyChanged(nameof(AbaContatosText));
         OnPropertyChanged(nameof(AbaGruposBg));
         OnPropertyChanged(nameof(AbaGruposText));
         OnPropertyChanged(nameof(AbaConvidarBg));
@@ -95,7 +95,7 @@ public sealed partial class AmigosViewModel(
                 sessionService.DefinirUsuario(perfil);
             }
 
-            MeuCodigoAmigo = sessionService.UsuarioAtual?.CodigoAmigo ?? "---";
+            MeuCodigoContato = sessionService.UsuarioAtual?.CodigoContato ?? "---";
 
             var conexoesTask = apiService.ListarConexoesAsync();
             var gruposTask = apiService.ListarGruposAsync();
@@ -103,7 +103,7 @@ public sealed partial class AmigosViewModel(
             await Task.WhenAll(conexoesTask, gruposTask);
 
             SolicitacoesRecebidas.Clear();
-            Amigos.Clear();
+            Contatos.Clear();
 
             foreach (var conexao in conexoesTask.Result)
             {
@@ -113,7 +113,7 @@ public sealed partial class AmigosViewModel(
                 }
                 else if (conexao.Status == StatusConexao.Aceito)
                 {
-                    Amigos.Add(conexao);
+                    Contatos.Add(conexao);
                 }
             }
 
@@ -124,7 +124,7 @@ public sealed partial class AmigosViewModel(
             }
 
             OnPropertyChanged(nameof(TemPendencias));
-            OnPropertyChanged(nameof(SemAmigos));
+            OnPropertyChanged(nameof(SemContatos));
             OnPropertyChanged(nameof(SemGrupos));
         });
     }
@@ -132,12 +132,12 @@ public sealed partial class AmigosViewModel(
     [RelayCommand]
     private async Task CopiarCodigoAsync()
     {
-        if (string.IsNullOrWhiteSpace(MeuCodigoAmigo) || MeuCodigoAmigo == "---")
+        if (string.IsNullOrWhiteSpace(MeuCodigoContato) || MeuCodigoContato == "---")
         {
             return;
         }
 
-        await Clipboard.Default.SetTextAsync(MeuCodigoAmigo);
+        await Clipboard.Default.SetTextAsync(MeuCodigoContato);
         MensagemSucesso = "Código copiado para a área de transferência!";
     }
 
@@ -202,11 +202,11 @@ public sealed partial class AmigosViewModel(
 
             if (resultado.Status == StatusConexao.Aceito)
             {
-                MensagemSucesso = $"{resultado.Amigo.Nome} agora faz parte dos seus contatos!";
+                MensagemSucesso = $"{resultado.Contato.Nome} agora faz parte dos seus contatos!";
             }
             else
             {
-                MensagemSucesso = $"Convite enviado para {resultado.Amigo.Nome}.";
+                MensagemSucesso = $"Convite enviado para {resultado.Contato.Nome}.";
             }
 
             await CarregarDadosInternalAsync();
@@ -256,7 +256,7 @@ public sealed partial class AmigosViewModel(
         {
             var confirmar = await page.DisplayAlertAsync(
                 "Remover contato",
-                $"Deseja remover {conexao.Amigo.Nome} dos seus contatos?\n\nVocê também deixará de aparecer na lista dele(a).",
+                $"Deseja remover {conexao.Contato.Nome} dos seus contatos?\n\nVocê também deixará de aparecer na lista dele(a).",
                 "Remover",
                 "Cancelar");
 
@@ -269,7 +269,7 @@ public sealed partial class AmigosViewModel(
         await RunSafeAsync(async () =>
         {
             await apiService.RemoverConexaoAsync(conexao.Id);
-            MensagemSucesso = $"{conexao.Amigo.Nome} foi removido dos seus contatos.";
+            MensagemSucesso = $"{conexao.Contato.Nome} foi removido dos seus contatos.";
             await CarregarDadosInternalAsync();
         });
     }
@@ -304,7 +304,7 @@ public sealed partial class AmigosViewModel(
         await Task.WhenAll(conexoesTask, gruposTask);
 
         SolicitacoesRecebidas.Clear();
-        Amigos.Clear();
+        Contatos.Clear();
 
         foreach (var conexao in conexoesTask.Result)
         {
@@ -314,7 +314,7 @@ public sealed partial class AmigosViewModel(
             }
             else if (conexao.Status == StatusConexao.Aceito)
             {
-                Amigos.Add(conexao);
+                Contatos.Add(conexao);
             }
         }
 
@@ -325,7 +325,7 @@ public sealed partial class AmigosViewModel(
         }
 
         OnPropertyChanged(nameof(TemPendencias));
-        OnPropertyChanged(nameof(SemAmigos));
+        OnPropertyChanged(nameof(SemContatos));
         OnPropertyChanged(nameof(SemGrupos));
     }
 }

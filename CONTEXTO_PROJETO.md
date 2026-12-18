@@ -24,7 +24,7 @@
 ```text
 TrazPraGente.sln
 ├── TrazPraGente.App          (.NET MAUI - Android & iOS)
-│   ├── Views/                  (LoginPage, HomePage, NovoPedidoPage, MercadoPage, AmigosPage)
+│   ├── Views/                  (LoginPage, HomePage, NovoPedidoPage, MercadoPage, ContatosPage, PerfilPage, HistoricoPage)
 │   ├── ViewModels/             (CommunityToolkit.Mvvm)
 │   ├── Services/               (ApiService, FirebaseAuthService, SignalRService, PushService)
 │   └── Platforms/              (Android / iOS)
@@ -40,20 +40,20 @@ TrazPraGente.sln
 ```
 
 ## 4. Modelagem do Banco de Dados (Modelo Híbrido: Pessoas + Grupos)
-Para não engessar o app apenas a moradores da mesma casa, o modelo permite enviar pedidos **1-para-1 (Amigos/Contatos)** OU **para Grupos (ex: "Casa", "Churrasco")**:
+Para não engessar o app apenas a moradores da mesma casa, o modelo permite enviar pedidos **1-para-1 (Contatos)** OU **para Grupos (ex: "Casa", "Churrasco")**:
 
 1. **`Usuarios`**
    - `Id` (Guid, PK)
    - `FirebaseUid` (string, Unique, Index)
    - `Nome` (string)
    - `Email` (string, Nullable — Apple permite ocultar e-mail)
-   - `CodigoAmigo` (string, Unique — ex: `CARLOS#849`)
+   - `CodigoContato` (string, Unique — ex: `CARLOS#849`)
    - `FcmToken` (string, Nullable)
    - `Plano` (Enum: `Free` = 0, `Pro` = 1 — preparado para monetização SaaS futura)
    - `PlanoExpiraEm` (DateTime?, Nullable)
    - `CriadoEm` (DateTime)
 
-2. **`Conexoes`** (Amizades para evitar spam)
+2. **`Conexoes`** (Vínculos de contato para evitar spam)
    - `Id` (Guid, PK)
    - `UsuarioOrigemId` (Guid, FK -> Usuarios)
    - `UsuarioDestinoId` (Guid, FK -> Usuarios)
@@ -98,8 +98,8 @@ Para não engessar o app apenas a moradores da mesma casa, o modelo permite envi
 ## 6. Fluxo das 5 Telas do MVP (.NET MAUI)
 > **Documentação viva detalhada (regras de negócio, endpoints, infraestrutura Azure/Firebase e CI/CD):** consulte sempre `FUNCIONAMENTO_E_INFRA.md`.
 
-1. **LoginPage:** Logo + frase curta + botão nativo (`Continuar com Google` no Android; `Continuar com Apple` e `Google` no iOS). Primeiro login cria usuário e gera `CodigoAmigo` automaticamente.
-2. **HomePage ("Radar do Dia"):** Duas abas: `"Pra eu trazer"` (recebidos + listas pessoais) e `"Meus pedidos"` (enviados). Botão fixo no rodapé `+ Novo Traz pra Gente`. Ícone no topo para Amigos/Grupos.
-3. **NovoPedidoPage:** Carrossel horizontal com grupos, amigos aceitos e **`Para mim (Minha lista)`** -> Chips rápidos de título (`Padaria`, `Mercado`, `Farmácia`, `Churrasco`) -> Input contínuo com foco automático (`Enter` adiciona item e limpa campo) + chips de itens recorrentes -> Botão verde `Enviar Pedido`.
-4. **MercadoPage (Check-list ao vivo):** Botão de status `Tô indo / No mercado` (notifica solicitante) -> Lista com linhas grandes para uso com uma mão -> Toque risca item e atualiza via SignalR na tela do solicitante -> Botão discreto `Não tinha` (`EmFalta = true`) -> Botão `Finalizar Compra`.
-5. **AmigosPage:** Cartão com `CodigoAmigo` e botão `Convidar no WhatsApp` -> Busca por código -> Lista de Grupos e botão `+ Criar Grupo`.
+1. **LoginPage:** Logo + frase curta + botão nativo (`Continuar com Google` no Android; `Continuar com Apple` e `Google` no iOS). Primeiro login cria usuário e gera `CodigoContato` automaticamente.
+2. **HomePage ("Radar do Dia"):** Duas abas: `"Pra eu trazer"` (recebidos + listas pessoais) e `"Meus pedidos"` (enviados). Botão fixo no rodapé `+ Novo Traz pra Gente`. Ícone no topo para Contatos/Grupos.
+3. **NovoPedidoPage:** Carrossel horizontal com grupos, contatos aceitos e **`Para mim (Minha lista)`** -> Chips rápidos de título (`Padaria`, `Mercado`, `Farmácia`, `Churrasco`) -> Input contínuo com foco automático (`Enter` adiciona item e limpa campo) + chips de itens recorrentes -> Botão verde `Enviar Pedido`.
+4. **MercadoPage (Check-list ao vivo):** Botão de status `Tô indo / No mercado` (notifica solicitante) -> Lista com linhas grandes para uso com uma mão -> Toque risca item e atualiza via SignalR na tela do solicitante -> Botão discreto `Não tinha` (`EmFalta = true`) -> Botões `Finalizar Compra` e `Não posso ir`.
+5. **ContatosPage:** Abas `Contatos`, `Grupos` e `Convidar` (cartão com `CodigoContato`, link 48h, WhatsApp e busca por código).

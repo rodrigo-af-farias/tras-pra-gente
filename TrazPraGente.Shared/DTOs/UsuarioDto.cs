@@ -11,20 +11,20 @@ public sealed record UsuarioDto
     public required Guid Id { get; init; }
     public required string Nome { get; init; }
     public string? Email { get; init; }
-    public required string CodigoAmigo { get; init; }
+    public required string CodigoContato { get; init; }
     public required PlanoUsuario Plano { get; init; }
     public DateTime? PlanoExpiraEm { get; init; }
     public required DateTime CriadoEm { get; init; }
 }
 
 /// <summary>
-/// Representação resumida de um usuário para exibição em listas de amigos, grupos e pedidos.
+/// Representação resumida de um usuário para exibição em listas de contatos, grupos e pedidos.
 /// </summary>
 public sealed record UsuarioResumoDto
 {
     public required Guid Id { get; init; }
     public required string Nome { get; init; }
-    public required string CodigoAmigo { get; init; }
+    public required string CodigoContato { get; init; }
 }
 
 /// <summary>

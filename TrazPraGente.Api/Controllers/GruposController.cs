@@ -63,7 +63,7 @@ public sealed class GruposController(
     }
 
     /// <summary>
-    /// Cria um novo grupo (ex: "Casa", "Churrasco") e adiciona o criador e amigos conectados informados.
+    /// Cria um novo grupo (ex: "Casa", "Churrasco") e adiciona o criador e contatos conectados informados.
     /// </summary>
     [HttpPost]
     [ProducesResponseType<GrupoDto>(StatusCodes.Status201Created)]
@@ -82,7 +82,7 @@ public sealed class GruposController(
 
         if (membrosSolicitados.Count > 0)
         {
-            var amigosConectadosIds = await dbContext.Conexoes
+            var contatosConectadosIds = await dbContext.Conexoes
                 .AsNoTracking()
                 .Where(c => c.Status == StatusConexao.Aceito
                     && ((c.UsuarioOrigemId == meuId && membrosSolicitados.Contains(c.UsuarioDestinoId))
@@ -90,13 +90,13 @@ public sealed class GruposController(
                 .Select(c => c.UsuarioOrigemId == meuId ? c.UsuarioDestinoId : c.UsuarioOrigemId)
                 .ToListAsync(cancellationToken);
 
-            var naoAmigos = membrosSolicitados.Except(amigosConectadosIds).ToList();
-            if (naoAmigos.Count > 0)
+            var naoContatos = membrosSolicitados.Except(contatosConectadosIds).ToList();
+            if (naoContatos.Count > 0)
             {
                 return BadRequest(new ProblemDetails
                 {
                     Title = "Membro não conectado",
-                    Detail = "Só é possível adicionar amigos com conexão aceita ao grupo."
+                    Detail = "Só é possível adicionar contatos com conexão aceita ao grupo."
                 });
             }
         }
@@ -116,12 +116,12 @@ public sealed class GruposController(
             EntrouEm = agora
         });
 
-        foreach (var amigoId in membrosSolicitados)
+        foreach (var contatoId in membrosSolicitados)
         {
             grupo.Membros.Add(new GrupoMembro
             {
                 GrupoId = grupo.Id,
-                UsuarioId = amigoId,
+                UsuarioId = contatoId,
                 EntrouEm = agora
             });
         }
@@ -139,7 +139,7 @@ public sealed class GruposController(
     }
 
     /// <summary>
-    /// Adiciona um amigo conectado a um grupo do qual o usuário autenticado já participa.
+    /// Adiciona um contato conectado a um grupo do qual o usuário autenticado já participa.
     /// </summary>
     [HttpPost("{id:guid}/membros")]
     [ProducesResponseType<GrupoDto>(StatusCodes.Status200OK)]
@@ -174,7 +174,7 @@ public sealed class GruposController(
             });
         }
 
-        var ehAmigoConectado = await dbContext.Conexoes
+        var ehContatoConectado = await dbContext.Conexoes
             .AsNoTracking()
             .AnyAsync(
                 c => c.Status == StatusConexao.Aceito
@@ -182,12 +182,12 @@ public sealed class GruposController(
                    || (c.UsuarioDestinoId == meuId && c.UsuarioOrigemId == request.UsuarioId)),
                 cancellationToken);
 
-        if (!ehAmigoConectado)
+        if (!ehContatoConectado)
         {
             return BadRequest(new ProblemDetails
             {
                 Title = "Usuário não conectado",
-                Detail = "Você só pode adicionar amigos com conexão aceita ao grupo."
+                Detail = "Você só pode adicionar contatos com conexão aceita ao grupo."
             });
         }
 
@@ -263,7 +263,7 @@ public sealed class GruposController(
             {
                 UsuarioId = m.UsuarioId,
                 Nome = m.Usuario.Nome,
-                CodigoAmigo = m.Usuario.CodigoAmigo,
+                CodigoContato = m.Usuario.CodigoContato,
                 EntrouEm = m.EntrouEm
             })
             .ToList()

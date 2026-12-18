@@ -27,10 +27,21 @@ public sealed class HistoricoPedidoItem(PedidoResponse pedido)
         }
     }
 
+    public bool IsRecusado => Pedido.Status == StatusPedido.Recusado;
+    public Color StatusColor => IsRecusado ? Color.FromArgb("#EF4444") : Color.FromArgb("#10B981");
+    public string? MotivoRecusa => Pedido.MotivoRecusa;
+    public bool TemMotivoRecusa => !string.IsNullOrWhiteSpace(MotivoRecusa);
+
     public string ResumoItens
     {
         get
         {
+            if (IsRecusado)
+            {
+                var unidade = Pedido.Itens.Count == 1 ? "item" : "itens";
+                return $"Recusado • {Pedido.Itens.Count} {unidade}";
+            }
+
             var comprados = Pedido.Itens.Count(i => i.Comprado);
             var faltas = Pedido.Itens.Count(i => i.EmFalta);
             var sufixoFalta = faltas > 0 ? $" • {faltas} em falta" : string.Empty;
@@ -58,7 +69,7 @@ public sealed partial class HistoricoViewModel(IApiService apiService) : BaseVie
 
             var unificados = recebidosTask.Result
                 .Concat(enviadosTask.Result)
-                .Where(p => p.Status == StatusPedido.Concluido)
+                .Where(p => p.Status is StatusPedido.Concluido or StatusPedido.Recusado)
                 .GroupBy(p => p.Id)
                 .Select(g => g.First())
                 .OrderByDescending(p => p.ConcluidoEm ?? p.CriadoEm)

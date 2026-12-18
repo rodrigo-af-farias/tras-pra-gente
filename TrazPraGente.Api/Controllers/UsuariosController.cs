@@ -18,7 +18,7 @@ public sealed class UsuariosController(
 {
     /// <summary>
     /// Sincroniza ou cria o perfil do usuário autenticado após login no Firebase.
-    /// Gera automaticamente um CodigoAmigo único no primeiro acesso.
+    /// Gera automaticamente um CodigoContato único no primeiro acesso.
     /// </summary>
     [HttpPost("sincronizar")]
     [ProducesResponseType<UsuarioDto>(StatusCodes.Status200OK)]
@@ -54,7 +54,7 @@ public sealed class UsuariosController(
             return Ok(MapToDto(usuario));
         }
 
-        var codigoAmigo = await GerarCodigoAmigoUnicoAsync(nomeLimpo, cancellationToken);
+        var codigoContato = await GerarCodigoContatoUnicoAsync(nomeLimpo, cancellationToken);
 
         usuario = new Usuario
         {
@@ -62,7 +62,7 @@ public sealed class UsuariosController(
             FirebaseUid = firebaseUid,
             Nome = nomeLimpo,
             Email = emailNormalizado,
-            CodigoAmigo = codigoAmigo,
+            CodigoContato = codigoContato,
             FcmToken = string.IsNullOrWhiteSpace(request.FcmToken) ? null : request.FcmToken.Trim(),
             Plano = PlanoUsuario.Free,
             CriadoEm = DateTime.UtcNow
@@ -102,16 +102,16 @@ public sealed class UsuariosController(
         return NoContent();
     }
 
-    private async Task<string> GerarCodigoAmigoUnicoAsync(string nome, CancellationToken cancellationToken)
+    private async Task<string> GerarCodigoContatoUnicoAsync(string nome, CancellationToken cancellationToken)
     {
         for (var tentativa = 0; tentativa < 25; tentativa++)
         {
             var digitos = tentativa < 15 ? 3 : 4;
-            var candidato = CodigoAmigoGenerator.Gerar(nome, digitos);
+            var candidato = CodigoContatoGenerator.Gerar(nome, digitos);
 
             var existe = await dbContext.Usuarios
                 .AsNoTracking()
-                .AnyAsync(u => u.CodigoAmigo == candidato, cancellationToken);
+                .AnyAsync(u => u.CodigoContato == candidato, cancellationToken);
 
             if (!existe)
             {
@@ -119,7 +119,7 @@ public sealed class UsuariosController(
             }
         }
 
-        return CodigoAmigoGenerator.Gerar(nome, 6);
+        return CodigoContatoGenerator.Gerar(nome, 6);
     }
 
     private static UsuarioDto MapToDto(Usuario usuario) => new()
@@ -127,7 +127,7 @@ public sealed class UsuariosController(
         Id = usuario.Id,
         Nome = usuario.Nome,
         Email = usuario.Email,
-        CodigoAmigo = usuario.CodigoAmigo,
+        CodigoContato = usuario.CodigoContato,
         Plano = usuario.Plano,
         PlanoExpiraEm = usuario.PlanoExpiraEm,
         CriadoEm = usuario.CriadoEm

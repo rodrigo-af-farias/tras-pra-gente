@@ -11,6 +11,7 @@ public interface IFcmPushService
     Task NotificarNovoPedidoAsync(Pedido pedido, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarNoMercadoAsync(Pedido pedido, Usuario comprador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoConcluidoAsync(Pedido pedido, Usuario finalizador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
+    Task NotificarPedidoRecusadoAsync(Pedido pedido, Usuario destinatario, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarNovaSolicitacaoConexaoAsync(Usuario solicitante, Guid destinatarioId, CancellationToken cancellationToken = default);
 }
 
@@ -84,6 +85,26 @@ public sealed class FcmPushService(
         var dados = new Dictionary<string, string>
         {
             ["tipo"] = "pedido_concluido",
+            ["pedidoId"] = pedido.Id.ToString()
+        };
+
+        await EnviarParaUsuariosAsync(destinatariosIds, titulo, corpo, dados, cancellationToken);
+    }
+
+    public async Task NotificarPedidoRecusadoAsync(
+        Pedido pedido,
+        Usuario destinatario,
+        IReadOnlyCollection<Guid> destinatariosIds,
+        CancellationToken cancellationToken = default)
+    {
+        var titulo = "Pedido recusado";
+        var corpo = string.IsNullOrWhiteSpace(pedido.MotivoRecusa)
+            ? $"{destinatario.Nome} não pode ir buscar o pedido agora."
+            : $"{destinatario.Nome} não pode ir: \"{pedido.MotivoRecusa}\"";
+
+        var dados = new Dictionary<string, string>
+        {
+            ["tipo"] = "pedido_recusado",
             ["pedidoId"] = pedido.Id.ToString()
         };
 

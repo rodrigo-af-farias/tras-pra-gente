@@ -19,7 +19,7 @@ public sealed record CriarPedidoItemRequest
 }
 
 /// <summary>
-/// Requisição para criar um pedido ("Traz pra Gente") direcionado a um amigo (1-para-1) ou a um grupo.
+/// Requisição para criar um pedido ("Traz pra Gente") direcionado a um contato (1-para-1) ou a um grupo.
 /// O SolicitanteId é sempre obtido do token JWT autenticado no backend.
 /// </summary>
 public sealed record CriarPedidoRequest : IValidatableObject
@@ -43,7 +43,7 @@ public sealed record CriarPedidoRequest : IValidatableObject
         if (possuiDestinatario == possuiGrupo)
         {
             yield return new ValidationResult(
-                "Informe exatamente um destino: um amigo (DestinatarioId) ou um grupo (GrupoId).",
+                "Informe exatamente um destino: um contato (DestinatarioId) ou um grupo (GrupoId).",
                 [nameof(DestinatarioId), nameof(GrupoId)]);
         }
     }

@@ -149,6 +149,10 @@ namespace TrazPraGente.Api.Data.Migrations
                     b.Property<Guid?>("GrupoId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<string>("MotivoRecusa")
+                        .HasMaxLength(240)
+                        .HasColumnType("nvarchar(240)");
+
                     b.Property<Guid>("SolicitanteId")
                         .HasColumnType("uniqueidentifier");
 
@@ -221,7 +225,7 @@ namespace TrazPraGente.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uniqueidentifier");
 
-                    b.Property<string>("CodigoAmigo")
+                    b.Property<string>("CodigoContato")
                         .IsRequired()
                         .HasMaxLength(50)
                         .HasColumnType("nvarchar(50)");
@@ -255,7 +259,7 @@ namespace TrazPraGente.Api.Data.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("CodigoAmigo")
+                    b.HasIndex("CodigoContato")
                         .IsUnique();
 
                     b.HasIndex("FirebaseUid")

@@ -165,10 +165,10 @@ public sealed partial class NovoPedidoViewModel(
             foreach (var conexao in conexoesTask.Result.Where(c => c.Status == StatusConexao.Aceito))
             {
                 novosDestinos.Add(new DestinoPedidoOption(
-                    conexao.Amigo.Id,
-                    conexao.Amigo.Nome,
+                    conexao.Contato.Id,
+                    conexao.Contato.Nome,
                     ehGrupo: false,
-                    conexao.Amigo.CodigoAmigo));
+                    conexao.Contato.CodigoContato));
             }
 
             await MainThread.InvokeOnMainThreadAsync(() =>

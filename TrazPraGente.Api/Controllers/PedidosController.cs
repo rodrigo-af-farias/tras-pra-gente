@@ -22,7 +22,7 @@ public sealed class PedidosController(
     IFcmPushService fcmPushService) : ControllerBase
 {
     /// <summary>
-    /// Cria um novo pedido ("Traz pra Gente") para um amigo conectado (1-para-1) ou para um grupo.
+    /// Cria um novo pedido ("Traz pra Gente") para um contato conectado (1-para-1) ou para um grupo.
     /// </summary>
     [HttpPost]
     [ProducesResponseType<PedidoResponse>(StatusCodes.Status201Created)]
@@ -52,8 +52,8 @@ public sealed class PedidosController(
                     return StatusCode(StatusCodes.Status403Forbidden, new ProblemDetails
                     {
                         Status = StatusCodes.Status403Forbidden,
-                        Title = "Sem vínculo de amizade",
-                        Detail = "Você só pode enviar pedidos para amigos com conexão aceita."
+                        Title = "Sem vínculo de contato",
+                        Detail = "Você só pode enviar pedidos para contatos com conexão aceita."
                     });
                 }
             }
@@ -229,18 +229,31 @@ public sealed class PedidosController(
             return NotFound();
         }
 
-        if (pedido.Status is StatusPedido.Concluido or StatusPedido.Cancelado)
+        if (pedido.Status is StatusPedido.Concluido or StatusPedido.Cancelado or StatusPedido.Recusado)
         {
             return BadRequest(new ProblemDetails
             {
                 Title = "Pedido encerrado",
-                Detail = "Não é possível alterar o status de um pedido já concluído ou cancelado."
+                Detail = "Não é possível alterar o status de um pedido já concluído, cancelado ou recusado."
             });
         }
 
         if (request.Status == StatusPedido.Cancelado && pedido.SolicitanteId != eu.Id)
         {
             return Forbid();
+        }
+
+        if (request.Status == StatusPedido.Recusado)
+        {
+            if (pedido.DestinatarioId != eu.Id || pedido.SolicitanteId == eu.Id)
+            {
+                return Forbid();
+            }
+
+            pedido.MotivoRecusa = string.IsNullOrWhiteSpace(request.MotivoRecusa)
+                ? null
+                : request.MotivoRecusa.Trim();
+            pedido.ConcluidoEm = DateTime.UtcNow;
         }
 
         pedido.Status = request.Status;
@@ -255,6 +268,7 @@ public sealed class PedidosController(
         {
             PedidoId = pedido.Id,
             Status = pedido.Status,
+            MotivoRecusa = pedido.MotivoRecusa,
             AtualizadoPorId = eu.Id,
             AtualizadoPorNome = eu.Nome,
             AtualizadoEmUtc = DateTime.UtcNow,
@@ -276,6 +290,10 @@ public sealed class PedidosController(
         else if (pedido.Status == StatusPedido.Concluido)
         {
             await fcmPushService.NotificarPedidoConcluidoAsync(pedido, eu, outrosParticipantesIds, cancellationToken);
+        }
+        else if (pedido.Status == StatusPedido.Recusado)
+        {
+            await fcmPushService.NotificarPedidoRecusadoAsync(pedido, eu, outrosParticipantesIds, cancellationToken);
         }
 
         return Ok(MapToResponse(pedido));
@@ -306,12 +324,12 @@ public sealed class PedidosController(
             return NotFound();
         }
 
-        if (pedido.Status is StatusPedido.Concluido or StatusPedido.Cancelado)
+        if (pedido.Status is StatusPedido.Concluido or StatusPedido.Cancelado or StatusPedido.Recusado)
         {
             return BadRequest(new ProblemDetails
             {
                 Title = "Pedido encerrado",
-                Detail = "Não é possível alterar itens de um pedido já concluído ou cancelado."
+                Detail = "Não é possível alterar itens de um pedido já concluído, cancelado ou recusado."
             });
         }
 
@@ -414,6 +432,7 @@ public sealed class PedidosController(
         GrupoId = pedido.GrupoId,
         GrupoNome = pedido.Grupo?.Nome,
         Status = pedido.Status,
+        MotivoRecusa = pedido.MotivoRecusa,
         CriadoEm = pedido.CriadoEm,
         ConcluidoEm = pedido.ConcluidoEm,
         Itens = pedido.Itens.Select(MapItemToDto).ToList()

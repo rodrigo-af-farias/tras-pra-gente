@@ -80,9 +80,12 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto) : Observable
 [QueryProperty(nameof(PedidoIdTexto), "pedidoId")]
 public sealed partial class MercadoViewModel(
     IApiService apiService,
-    ISignalRService signalRService) : BaseViewModel
+    ISignalRService signalRService,
+    IUserSessionService sessionService) : BaseViewModel
 {
     private Guid _pedidoId;
+    private Guid _solicitanteId;
+    private Guid? _destinatarioId;
     private bool _apareceu;
 
     [ObservableProperty]
@@ -95,21 +98,42 @@ public sealed partial class MercadoViewModel(
     private string _subtitulo = string.Empty;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(TemMotivoRecusa))]
+    private string? _motivoRecusa;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PodeEntrarNoMercado))]
     [NotifyPropertyChangedFor(nameof(PodeFinalizar))]
+    [NotifyPropertyChangedFor(nameof(PodeRecusar))]
     [NotifyPropertyChangedFor(nameof(StatusTexto))]
+    [NotifyPropertyChangedFor(nameof(StatusColor))]
     private StatusPedido _status = StatusPedido.Aberto;
 
     public ObservableCollection<MercadoItemViewModel> Itens { get; } = new();
 
+    public bool TemMotivoRecusa => !string.IsNullOrWhiteSpace(MotivoRecusa);
     public bool PodeEntrarNoMercado => Status == StatusPedido.Aberto;
     public bool PodeFinalizar => Status is StatusPedido.Aberto or StatusPedido.NoMercado;
+    public bool PodeRecusar => PodeFinalizar
+        && _destinatarioId.HasValue
+        && sessionService.UsuarioAtual is { } usuario
+        && _destinatarioId.Value == usuario.Id
+        && _solicitanteId != usuario.Id;
+
+    public Color StatusColor => Status switch
+    {
+        StatusPedido.Recusado or StatusPedido.Cancelado => Color.FromArgb("#EF4444"),
+        StatusPedido.NoMercado => Color.FromArgb("#F59E0B"),
+        _ => Color.FromArgb("#10B981")
+    };
+
     public string StatusTexto => Status switch
     {
         StatusPedido.Aberto => "Aguardando compra",
         StatusPedido.NoMercado => "No mercado agora",
         StatusPedido.Concluido => "Compra finalizada",
         StatusPedido.Cancelado => "Cancelado",
+        StatusPedido.Recusado => "Pedido recusado",
         _ => string.Empty
     };
 
@@ -182,10 +206,14 @@ public sealed partial class MercadoViewModel(
         await RunSafeAsync(async () =>
         {
             var pedido = await apiService.ObterPedidoAsync(_pedidoId);
+            _solicitanteId = pedido.SolicitanteId;
+            _destinatarioId = pedido.DestinatarioId;
             Titulo = string.IsNullOrWhiteSpace(pedido.Titulo) ? "Lista de Compras" : pedido.Titulo;
             Subtitulo = $"Pedido de {pedido.SolicitanteNome}" +
                 (string.IsNullOrWhiteSpace(pedido.GrupoNome) ? string.Empty : $" • {pedido.GrupoNome}");
+            MotivoRecusa = pedido.MotivoRecusa;
             Status = pedido.Status;
+            OnPropertyChanged(nameof(PodeRecusar));
 
             Itens.Clear();
             foreach (var item in pedido.Itens)
@@ -319,6 +347,59 @@ public sealed partial class MercadoViewModel(
         });
     }
 
+    [RelayCommand]
+    private async Task RecusarPedidoAsync()
+    {
+        if (!PodeRecusar)
+        {
+            return;
+        }
+
+        var page = Shell.Current?.CurrentPage;
+        if (page is null)
+        {
+            return;
+        }
+
+        var motivo = await MainThread.InvokeOnMainThreadAsync(() =>
+            page.DisplayPromptAsync(
+                "Recusar pedido",
+                "Quer informar o motivo? (opcional)",
+                accept: "Recusar",
+                cancel: "Voltar",
+                placeholder: "Ex: Não consigo passar agora",
+                maxLength: 240));
+
+        if (motivo is null)
+        {
+            return;
+        }
+
+        await RunSafeAsync(async () =>
+        {
+            var motivoLimpo = string.IsNullOrWhiteSpace(motivo) ? null : motivo.Trim();
+            var atualizado = await apiService.AtualizarStatusPedidoAsync(
+                _pedidoId,
+                new AtualizarStatusPedidoRequest
+                {
+                    Status = StatusPedido.Recusado,
+                    MotivoRecusa = motivoLimpo
+                });
+
+            Status = atualizado.Status;
+            MotivoRecusa = atualizado.MotivoRecusa;
+            WeakReferenceMessenger.Default.Send(new PedidoEncerradoMessage(_pedidoId));
+
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                if (Shell.Current is not null)
+                {
+                    await Shell.Current.GoToAsync("..");
+                }
+            });
+        });
+    }
+
     private void OnItemAtualizado(PedidoItemAtualizadoEvent evt)
     {
         if (evt.PedidoId != _pedidoId)
@@ -351,6 +432,10 @@ public sealed partial class MercadoViewModel(
         MainThread.BeginInvokeOnMainThread(() =>
         {
             Status = evt.Status;
+            if (!string.IsNullOrWhiteSpace(evt.MotivoRecusa))
+            {
+                MotivoRecusa = evt.MotivoRecusa;
+            }
         });
     }
 }

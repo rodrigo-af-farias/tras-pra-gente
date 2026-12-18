@@ -19,7 +19,7 @@ public sealed class ConexoesController(
     IFcmPushService fcmPushService) : ControllerBase
 {
     /// <summary>
-    /// Lista as conexões (amigos aceitos e solicitações pendentes) do usuário autenticado.
+    /// Lista as conexões (contatos aceitos e solicitações pendentes) do usuário autenticado.
     /// </summary>
     [HttpGet]
     [ProducesResponseType<IReadOnlyList<ConexaoDto>>(StatusCodes.Status200OK)]
@@ -55,7 +55,7 @@ public sealed class ConexoesController(
     }
 
     /// <summary>
-    /// Envia uma solicitação de amizade buscando o usuário pelo CodigoAmigo (ex: CARLOS#849).
+    /// Envia uma solicitação de conexão buscando o usuário pelo CodigoContato (ex: CARLOS#849).
     /// </summary>
     [HttpPost("solicitar")]
     [ProducesResponseType<ConexaoDto>(StatusCodes.Status201Created)]
@@ -68,10 +68,10 @@ public sealed class ConexoesController(
         CancellationToken cancellationToken)
     {
         var eu = await currentUser.GetCurrentUsuarioAsync(cancellationToken);
-        var codigoNormalizado = request.CodigoAmigo.Trim().ToUpperInvariant();
+        var codigoNormalizado = request.CodigoContato.Trim().ToUpperInvariant();
 
         var destino = await dbContext.Usuarios
-            .FirstOrDefaultAsync(u => u.CodigoAmigo == codigoNormalizado, cancellationToken);
+            .FirstOrDefaultAsync(u => u.CodigoContato == codigoNormalizado, cancellationToken);
 
         if (destino is null)
         {
@@ -87,7 +87,7 @@ public sealed class ConexoesController(
             return BadRequest(new ProblemDetails
             {
                 Title = "Operação inválida",
-                Detail = "Você não pode enviar uma solicitação de amizade para si mesmo."
+                Detail = "Você não pode enviar uma solicitação de conexão para si mesmo."
             });
         }
 
@@ -106,7 +106,7 @@ public sealed class ConexoesController(
                 return BadRequest(new ProblemDetails
                 {
                     Title = "Solicitação indisponível",
-                    Detail = "Não foi possível enviar a solicitação de amizade para este usuário."
+                    Detail = "Não foi possível enviar a solicitação de conexão para este usuário."
                 });
             }
 
@@ -115,7 +115,7 @@ public sealed class ConexoesController(
                 return Conflict(new ProblemDetails
                 {
                     Title = "Já conectados",
-                    Detail = "Vocês já são amigos conectados."
+                    Detail = "Vocês já são contatos conectados."
                 });
             }
 
@@ -124,7 +124,7 @@ public sealed class ConexoesController(
                 return Conflict(new ProblemDetails
                 {
                     Title = "Solicitação já enviada",
-                    Detail = "Já existe uma solicitação pendente para este amigo."
+                    Detail = "Já existe uma solicitação pendente para este contato."
                 });
             }
 
@@ -221,7 +221,7 @@ public sealed class ConexoesController(
     }
 
     /// <summary>
-    /// Remove uma amizade, cancela um convite enviado ou desfaz um bloqueio criado pelo usuário atual.
+    /// Remove um contato, cancela um convite enviado ou desfaz um bloqueio criado pelo usuário atual.
     /// </summary>
     [HttpDelete("{id:guid}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
@@ -415,7 +415,7 @@ public sealed class ConexoesController(
                 return Conflict(new ProblemDetails
                 {
                     Title = "Já conectados",
-                    Detail = "Vocês já são amigos conectados."
+                    Detail = "Vocês já são contatos conectados."
                 });
             }
 
@@ -491,18 +491,18 @@ public sealed class ConexoesController(
     private static ConexaoDto MapToDto(Conexao conexao, Guid meuId)
     {
         var enviadaPorMim = conexao.UsuarioOrigemId == meuId;
-        var amigo = enviadaPorMim ? conexao.UsuarioDestino : conexao.UsuarioOrigem;
+        var contato = enviadaPorMim ? conexao.UsuarioDestino : conexao.UsuarioOrigem;
 
         return new ConexaoDto
         {
             Id = conexao.Id,
             UsuarioOrigemId = conexao.UsuarioOrigemId,
             UsuarioDestinoId = conexao.UsuarioDestinoId,
-            Amigo = new UsuarioResumoDto
+            Contato = new UsuarioResumoDto
             {
-                Id = amigo.Id,
-                Nome = amigo.Nome,
-                CodigoAmigo = amigo.CodigoAmigo
+                Id = contato.Id,
+                Nome = contato.Nome,
+                CodigoContato = contato.CodigoContato
             },
             Status = conexao.Status,
             EnviadaPorMim = enviadaPorMim,

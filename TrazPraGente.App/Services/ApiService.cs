@@ -17,7 +17,7 @@ public interface IApiService
     Task AtualizarFcmTokenAsync(string fcmToken, CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<ConexaoDto>> ListarConexoesAsync(CancellationToken cancellationToken = default);
-    Task<ConexaoDto> SolicitarConexaoAsync(string codigoAmigo, CancellationToken cancellationToken = default);
+    Task<ConexaoDto> SolicitarConexaoAsync(string codigoContato, CancellationToken cancellationToken = default);
     Task<ConexaoDto?> ResponderConexaoAsync(Guid conexaoId, bool aceitar, bool bloquear = false, CancellationToken cancellationToken = default);
     Task RemoverConexaoAsync(Guid conexaoId, CancellationToken cancellationToken = default);
     Task<ConviteLinkResponse> CriarConviteLinkAsync(CancellationToken cancellationToken = default);
@@ -54,8 +54,8 @@ public sealed class ApiService(HttpClient httpClient) : IApiService
     public Task<IReadOnlyList<ConexaoDto>> ListarConexoesAsync(CancellationToken cancellationToken = default)
         => SendAndReadAsync<IReadOnlyList<ConexaoDto>>(() => httpClient.GetAsync("api/conexoes", cancellationToken), cancellationToken);
 
-    public Task<ConexaoDto> SolicitarConexaoAsync(string codigoAmigo, CancellationToken cancellationToken = default)
-        => SendAndReadAsync<ConexaoDto>(() => httpClient.PostAsJsonAsync("api/conexoes/solicitar", new SolicitarConexaoRequest { CodigoAmigo = codigoAmigo }, JsonOptions, cancellationToken), cancellationToken);
+    public Task<ConexaoDto> SolicitarConexaoAsync(string codigoContato, CancellationToken cancellationToken = default)
+        => SendAndReadAsync<ConexaoDto>(() => httpClient.PostAsJsonAsync("api/conexoes/solicitar", new SolicitarConexaoRequest { CodigoContato = codigoContato }, JsonOptions, cancellationToken), cancellationToken);
 
     public async Task<ConexaoDto?> ResponderConexaoAsync(Guid conexaoId, bool aceitar, bool bloquear = false, CancellationToken cancellationToken = default)
     {

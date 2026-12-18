@@ -1,3 +1,4 @@
+using System.ComponentModel.DataAnnotations;
 using TrazPraGente.Shared.Enums;
 
 namespace TrazPraGente.Shared.DTOs;
@@ -16,15 +17,19 @@ public sealed record PedidoResponse
     public Guid? GrupoId { get; init; }
     public string? GrupoNome { get; init; }
     public required StatusPedido Status { get; init; }
+    public string? MotivoRecusa { get; init; }
     public required DateTime CriadoEm { get; init; }
     public DateTime? ConcluidoEm { get; init; }
     public IReadOnlyList<PedidoItemDto> Itens { get; init; } = Array.Empty<PedidoItemDto>();
 }
 
 /// <summary>
-/// Requisição para alterar o status de um pedido (ex: marcar como NoMercado, Concluido ou Cancelado).
+/// Requisição para alterar o status de um pedido (ex: NoMercado, Concluido, Cancelado ou Recusado).
 /// </summary>
 public sealed record AtualizarStatusPedidoRequest
 {
     public required StatusPedido Status { get; init; }
+
+    [MaxLength(240)]
+    public string? MotivoRecusa { get; init; }
 }
