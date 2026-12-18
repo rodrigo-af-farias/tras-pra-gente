@@ -14,7 +14,8 @@ namespace TrazPraGente.Api.Controllers;
 [Route("api/usuarios")]
 public sealed class UsuariosController(
     AppDbContext dbContext,
-    ICurrentUserService currentUser) : ControllerBase
+    ICurrentUserService currentUser,
+    IFcmPushService fcmPushService) : ControllerBase
 {
     /// <summary>
     /// Sincroniza ou cria o perfil do usuário autenticado após login no Firebase.
@@ -100,6 +101,29 @@ public sealed class UsuariosController(
         await dbContext.SaveChangesAsync(cancellationToken);
 
         return NoContent();
+    }
+
+    /// <summary>
+    /// Envia uma notificação push FCM de teste para o dispositivo registrado do usuário autenticado.
+    /// </summary>
+    [HttpPost("me/testar-push")]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> TestarPush(CancellationToken cancellationToken)
+    {
+        var usuario = await currentUser.GetCurrentUsuarioAsync(cancellationToken);
+        var (enviado, mensagem) = await fcmPushService.EnviarPushTesteAsync(usuario, cancellationToken);
+
+        if (!enviado)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Falha ao enviar push de teste",
+                Detail = mensagem
+            });
+        }
+
+        return Ok(new { enviado, mensagem });
     }
 
     private async Task<string> GerarCodigoContatoUnicoAsync(string nome, CancellationToken cancellationToken)

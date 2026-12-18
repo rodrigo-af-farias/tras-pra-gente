@@ -15,10 +15,37 @@ namespace TrazPraGente.App;
     DataHost = "convite")]
 public class MainActivity : MauiAppCompatActivity
 {
+    private const string NotificationChannelId = "trazpragente_default";
+
     protected override void OnCreate(Bundle? savedInstanceState)
     {
         base.OnCreate(savedInstanceState);
+        CriarCanalNotificacoes();
         ProcessarDeepLink(Intent);
+    }
+
+    private void CriarCanalNotificacoes()
+    {
+        if (!OperatingSystem.IsAndroidVersionAtLeast(26))
+        {
+            return;
+        }
+
+        var manager = GetSystemService(NotificationService) as NotificationManager;
+        if (manager is null || manager.GetNotificationChannel(NotificationChannelId) is not null)
+        {
+            return;
+        }
+
+        var channel = new NotificationChannel(
+            NotificationChannelId,
+            "Traz pra Gente",
+            NotificationImportance.High)
+        {
+            Description = "Notificações de pedidos, compras e convites."
+        };
+
+        manager.CreateNotificationChannel(channel);
     }
 
     protected override void OnNewIntent(Intent? intent)

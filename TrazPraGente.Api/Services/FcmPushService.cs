@@ -13,6 +13,7 @@ public interface IFcmPushService
     Task NotificarPedidoConcluidoAsync(Pedido pedido, Usuario finalizador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoRecusadoAsync(Pedido pedido, Usuario destinatario, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarNovaSolicitacaoConexaoAsync(Usuario solicitante, Guid destinatarioId, CancellationToken cancellationToken = default);
+    Task<(bool Enviado, string Mensagem)> EnviarPushTesteAsync(Usuario usuario, CancellationToken cancellationToken = default);
 }
 
 /// <summary>
@@ -127,6 +128,62 @@ public sealed class FcmPushService(
         await EnviarParaUsuariosAsync([destinatarioId], titulo, corpo, dados, cancellationToken);
     }
 
+    public async Task<(bool Enviado, string Mensagem)> EnviarPushTesteAsync(
+        Usuario usuario,
+        CancellationToken cancellationToken = default)
+    {
+        if (FirebaseApp.DefaultInstance is null)
+        {
+            return (false, "FirebaseAdmin não está configurado no servidor.");
+        }
+
+        if (string.IsNullOrWhiteSpace(usuario.FcmToken))
+        {
+            return (false, "Seu usuário ainda não possui FcmToken registrado. Abra o app no celular e aceite a permissão de notificações.");
+        }
+
+        try
+        {
+            var message = new Message
+            {
+                Fid = usuario.FcmToken,
+                Notification = new Notification
+                {
+                    Title = "Traz pra Gente — Teste de Push",
+                    Body = $"Olá, {usuario.Nome}! As notificações push estão funcionando corretamente."
+                },
+                Data = new Dictionary<string, string>
+                {
+                    ["tipo"] = "teste_push"
+                },
+                Android = new AndroidConfig
+                {
+                    Priority = Priority.High,
+                    Notification = new AndroidNotification
+                    {
+                        ChannelId = "trazpragente_default",
+                        Sound = "default"
+                    }
+                },
+                Apns = new ApnsConfig
+                {
+                    Aps = new Aps
+                    {
+                        Sound = "default"
+                    }
+                }
+            };
+
+            var messageId = await FirebaseMessaging.DefaultInstance.SendAsync(message, cancellationToken);
+            return (true, $"Push enviado com sucesso pelo FCM (messageId: {messageId}).");
+        }
+        catch (FirebaseMessagingException ex)
+        {
+            logger.LogWarning(ex, "Erro FCM ao enviar push de teste para usuário {UsuarioId}.", usuario.Id);
+            return (false, $"Erro FCM ({ex.MessagingErrorCode}): {ex.Message}");
+        }
+    }
+
     private async Task EnviarParaUsuariosAsync(
         IReadOnlyCollection<Guid> usuariosIds,
         string titulo,
@@ -175,7 +232,12 @@ public sealed class FcmPushService(
                 Data = dados,
                 Android = new AndroidConfig
                 {
-                    Priority = Priority.High
+                    Priority = Priority.High,
+                    Notification = new AndroidNotification
+                    {
+                        ChannelId = "trazpragente_default",
+                        Sound = "default"
+                    }
                 },
                 Apns = new ApnsConfig
                 {

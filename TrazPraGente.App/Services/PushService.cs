@@ -19,6 +19,19 @@ public sealed class PushService(IApiService apiService) : IPushService
 #if ANDROID || IOS
         try
         {
+#if ANDROID
+            if (OperatingSystem.IsAndroidVersionAtLeast(33))
+            {
+                await MainThread.InvokeOnMainThreadAsync(async () =>
+                {
+                    var status = await Permissions.CheckStatusAsync<Permissions.PostNotifications>();
+                    if (status != PermissionStatus.Granted)
+                    {
+                        await Permissions.RequestAsync<Permissions.PostNotifications>();
+                    }
+                });
+            }
+#endif
             await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
             var token = await CrossFirebaseCloudMessaging.Current.GetTokenAsync();
 

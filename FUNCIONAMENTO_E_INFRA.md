@@ -68,7 +68,7 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
 - **Endpoints Principais:**
   - `GET /health` *(anônimo)*: retorna status da API e testa conectividade real com o banco via `CanConnectAsync()`.
   - `GET /convite/{token}` *(anônimo)*: página HTML leve de convite que redireciona para o Deep Link `trazpragente://convite?token={token}` (Android `MainActivity` + iOS `Info.plist`/`AppDelegate`).
-  - `UsuariosController` (`/api/usuarios`): `POST sincronizar`, `GET me`, `PUT me/fcm-token`.
+  - `UsuariosController` (`/api/usuarios`): `POST sincronizar`, `GET me`, `PUT me/fcm-token`, `POST me/testar-push`.
   - `ConexoesController` (`/api/conexoes`): `GET`, `POST solicitar`, `PUT {id}/responder`, `DELETE {id}`, `POST convites-link`, `GET convites-link/{token}`, `POST convites-link/{token}/solicitar`, `DELETE convites-link`.
   - `GruposController` (`/api/grupos`): `GET`, `GET {id}`, `POST`, `PUT {id}`, `DELETE {id}`, `POST {id}/membros`, `DELETE {id}/membros/{usuarioId}`.
   - `PedidosController` (`/api/pedidos`): `POST`, `GET recebidos`, `GET enviados`, `GET {id}`, `PATCH {id}/status`, `PATCH {pedidoId}/itens/{itemId}`.
