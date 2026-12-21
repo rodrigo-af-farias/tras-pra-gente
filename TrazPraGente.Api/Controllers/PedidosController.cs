@@ -244,9 +244,23 @@ public sealed class PedidosController(
         }
 
         var finalizouParcialmente = false;
+        var abandonouCompra = false;
         var itensPendentes = pedido.Itens.Count(i => !i.Comprado && !i.EmFalta);
 
-        if (request.Status == StatusPedido.Recusado)
+        if (request.AbandonarCompra)
+        {
+            var meuRegistro = pedido.CompradoresAtivos.FirstOrDefault(c => c.UsuarioId == eu.Id);
+            if (meuRegistro is not null)
+            {
+                pedido.CompradoresAtivos.Remove(meuRegistro);
+            }
+
+            pedido.Status = pedido.CompradoresAtivos.Count > 0
+                ? StatusPedido.NoMercado
+                : StatusPedido.Aberto;
+            abandonouCompra = true;
+        }
+        else if (request.Status == StatusPedido.Recusado)
         {
             if (pedido.DestinatarioId != eu.Id || pedido.SolicitanteId == eu.Id)
             {
@@ -331,7 +345,11 @@ public sealed class PedidosController(
             .Groups(gruposNotificacao)
             .SendAsync(SignalRConstants.ClientEvents.StatusPedidoAtualizado, eventoStatus, cancellationToken);
 
-        if (finalizouParcialmente)
+        if (abandonouCompra)
+        {
+            await fcmPushService.NotificarCompraAbandonadaAsync(pedido, eu, outrosParticipantesIds, cancellationToken);
+        }
+        else if (finalizouParcialmente)
         {
             await fcmPushService.NotificarCompraParcialAsync(pedido, eu, itensPendentes, outrosParticipantesIds, cancellationToken);
         }
@@ -346,6 +364,10 @@ public sealed class PedidosController(
         else if (pedido.Status == StatusPedido.Recusado)
         {
             await fcmPushService.NotificarPedidoRecusadoAsync(pedido, eu, outrosParticipantesIds, cancellationToken);
+        }
+        else if (pedido.Status == StatusPedido.Cancelado)
+        {
+            await fcmPushService.NotificarPedidoCanceladoAsync(pedido, eu, outrosParticipantesIds, cancellationToken);
         }
 
         return Ok(MapToResponse(pedido));

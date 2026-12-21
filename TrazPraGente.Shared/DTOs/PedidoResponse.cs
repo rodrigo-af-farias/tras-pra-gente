@@ -39,4 +39,9 @@ public sealed record AtualizarStatusPedidoRequest
     /// do comprador atual se ainda houver itens pendentes, mantendo o pedido ativo para o grupo.
     /// </summary>
     public bool FinalizarParcial { get; init; }
+
+    /// <summary>
+    /// Quando true, remove o usuário atual da lista de compradores ativos sem encerrar o pedido.
+    /// </summary>
+    public bool AbandonarCompra { get; init; }
 }

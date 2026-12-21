@@ -10,8 +10,7 @@ public sealed partial class PerfilViewModel(
     IUserSessionService sessionService,
     IFirebaseAuthService authService,
     ISignalRService signalRService,
-    IThemeService themeService,
-    IPushService pushService) : BaseViewModel
+    IThemeService themeService) : BaseViewModel
 {
     [ObservableProperty]
     private string _nome = "Usuário";
@@ -125,18 +124,6 @@ public sealed partial class PerfilViewModel(
     [RelayCommand]
     private Task AbrirHistoricoAsync()
         => Shell.Current is null ? Task.CompletedTask : Shell.Current.GoToAsync(nameof(HistoricoPage));
-
-    [RelayCommand]
-    private async Task TestarPushAsync()
-    {
-        await RunSafeAsync(async () =>
-        {
-            MensagemSucesso = null;
-            await pushService.RegistrarTokenAsync();
-            var mensagem = await apiService.TestarPushAsync();
-            MensagemSucesso = mensagem;
-        });
-    }
 
     [RelayCommand]
     private async Task SairAsync()

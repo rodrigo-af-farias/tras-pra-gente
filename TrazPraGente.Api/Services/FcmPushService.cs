@@ -14,6 +14,8 @@ public interface IFcmPushService
     Task NotificarCompraParcialAsync(Pedido pedido, Usuario comprador, int itensPendentes, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarItemAtualizadoAsync(Pedido pedido, PedidoItem item, Usuario autor, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoRecusadoAsync(Pedido pedido, Usuario destinatario, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
+    Task NotificarPedidoCanceladoAsync(Pedido pedido, Usuario criador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
+    Task NotificarCompraAbandonadaAsync(Pedido pedido, Usuario comprador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarNovaSolicitacaoConexaoAsync(Usuario solicitante, Guid destinatarioId, CancellationToken cancellationToken = default);
     Task<(bool Enviado, string Mensagem)> EnviarPushTesteAsync(Usuario usuario, CancellationToken cancellationToken = default);
 }
@@ -171,6 +173,48 @@ public sealed class FcmPushService(
         var dados = new Dictionary<string, string>
         {
             ["tipo"] = "pedido_recusado",
+            ["pedidoId"] = pedido.Id.ToString()
+        };
+
+        await EnviarParaUsuariosAsync(destinatariosIds, titulo, corpo, dados, cancellationToken);
+    }
+
+    public async Task NotificarPedidoCanceladoAsync(
+        Pedido pedido,
+        Usuario criador,
+        IReadOnlyCollection<Guid> destinatariosIds,
+        CancellationToken cancellationToken = default)
+    {
+        var contexto = !string.IsNullOrWhiteSpace(pedido.Grupo?.Nome)
+            ? pedido.Grupo.Nome
+            : (!string.IsNullOrWhiteSpace(pedido.Titulo) ? $"\"{pedido.Titulo}\"" : "o pedido");
+
+        var titulo = "Pedido cancelado";
+        var corpo = $"{criador.Nome} cancelou o pedido em {contexto}.";
+        var dados = new Dictionary<string, string>
+        {
+            ["tipo"] = "pedido_cancelado",
+            ["pedidoId"] = pedido.Id.ToString()
+        };
+
+        await EnviarParaUsuariosAsync(destinatariosIds, titulo, corpo, dados, cancellationToken);
+    }
+
+    public async Task NotificarCompraAbandonadaAsync(
+        Pedido pedido,
+        Usuario comprador,
+        IReadOnlyCollection<Guid> destinatariosIds,
+        CancellationToken cancellationToken = default)
+    {
+        var contexto = !string.IsNullOrWhiteSpace(pedido.Grupo?.Nome)
+            ? pedido.Grupo.Nome
+            : (!string.IsNullOrWhiteSpace(pedido.Titulo) ? $"\"{pedido.Titulo}\"" : "o pedido");
+
+        var titulo = "Compra abandonada";
+        var corpo = $"{comprador.Nome} saiu da compra em {contexto}. O pedido continua aberto.";
+        var dados = new Dictionary<string, string>
+        {
+            ["tipo"] = "compra_abandonada",
             ["pedidoId"] = pedido.Id.ToString()
         };
 

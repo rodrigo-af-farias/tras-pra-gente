@@ -174,7 +174,7 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- Ações de conclusão ou recusa -->
+        <!-- Ações de conclusão, abandono, recusa ou cancelamento -->
         <VerticalStackLayout Grid.Row="3" Spacing="8">
             <Button Text="Finalizar Compra"
                     IsVisible="{Binding PodeFinalizar}"
@@ -187,10 +187,36 @@
                     BackgroundColor="{StaticResource Primary}"
                     TextColor="{StaticResource White}" />
 
+            <Button Text="Abandonar compra"
+                    IsVisible="{Binding PodeAbandonarCompra}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Command="{Binding AbandonarCompraCommand}"
+                    HeightRequest="48"
+                    CornerRadius="14"
+                    FontSize="15"
+                    FontAttributes="Bold"
+                    BackgroundColor="Transparent"
+                    BorderColor="{StaticResource Warning}"
+                    BorderWidth="1"
+                    TextColor="{StaticResource Warning}" />
+
             <Button Text="Não posso ir"
                     IsVisible="{Binding PodeRecusar}"
                     IsEnabled="{Binding IsNotBusy}"
                     Command="{Binding RecusarPedidoCommand}"
+                    HeightRequest="48"
+                    CornerRadius="14"
+                    FontSize="15"
+                    FontAttributes="Bold"
+                    BackgroundColor="Transparent"
+                    BorderColor="{StaticResource Danger}"
+                    BorderWidth="1"
+                    TextColor="{StaticResource Danger}" />
+
+            <Button Text="Cancelar pedido"
+                    IsVisible="{Binding PodeCancelarPedido}"
+                    IsEnabled="{Binding IsNotBusy}"
+                    Command="{Binding CancelarPedidoCommand}"
                     HeightRequest="48"
                     CornerRadius="14"
                     FontSize="15"

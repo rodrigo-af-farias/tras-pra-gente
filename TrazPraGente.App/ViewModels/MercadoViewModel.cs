@@ -113,9 +113,13 @@ public sealed partial class MercadoViewModel(
     private string? _motivoRecusa;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(PedidoAtivo))]
+    [NotifyPropertyChangedFor(nameof(EstouComprando))]
     [NotifyPropertyChangedFor(nameof(PodeEntrarNoMercado))]
     [NotifyPropertyChangedFor(nameof(PodeFinalizar))]
+    [NotifyPropertyChangedFor(nameof(PodeAbandonarCompra))]
     [NotifyPropertyChangedFor(nameof(PodeRecusar))]
+    [NotifyPropertyChangedFor(nameof(PodeCancelarPedido))]
     [NotifyPropertyChangedFor(nameof(StatusTexto))]
     [NotifyPropertyChangedFor(nameof(StatusColor))]
     private StatusPedido _status = StatusPedido.Aberto;
@@ -126,26 +130,40 @@ public sealed partial class MercadoViewModel(
     public string CompradoresTexto => HomeViewModel.FormatarCompradores(_compradoresAtivos);
     public bool TemCompradoresAtivos => !string.IsNullOrWhiteSpace(CompradoresTexto);
 
-    public bool PodeEntrarNoMercado
+    public bool PedidoAtivo => Status is StatusPedido.Aberto or StatusPedido.NoMercado;
+
+    private bool SouParticipanteComprador => _ehGrupo
+        || (sessionService.UsuarioAtual is { } u && _destinatarioId == u.Id);
+
+    public bool EstouComprando
     {
         get
         {
-            if (!PodeFinalizar)
+            if (!PedidoAtivo || sessionService.UsuarioAtual is not { } usuario)
             {
                 return false;
             }
 
-            if (_ehGrupo)
+            if (_compradoresAtivos.Any(c => c.Id == usuario.Id))
             {
-                var meuId = sessionService.UsuarioAtual?.Id;
-                return !meuId.HasValue || !_compradoresAtivos.Any(c => c.Id == meuId.Value);
+                return true;
             }
 
-            return Status == StatusPedido.Aberto;
+            return !_ehGrupo
+                && Status == StatusPedido.NoMercado
+                && _compradoresAtivos.Count == 0
+                && _destinatarioId == usuario.Id;
         }
     }
-    public bool PodeFinalizar => Status is StatusPedido.Aberto or StatusPedido.NoMercado;
-    public bool PodeRecusar => PodeFinalizar
+
+    public bool PodeEntrarNoMercado => PedidoAtivo && SouParticipanteComprador && !EstouComprando;
+    public bool PodeFinalizar => PedidoAtivo && EstouComprando;
+    public bool PodeAbandonarCompra => PedidoAtivo && EstouComprando;
+    public bool PodeCancelarPedido => PedidoAtivo
+        && sessionService.UsuarioAtual is { } usuario
+        && _solicitanteId == usuario.Id;
+    public bool PodeRecusar => PedidoAtivo
+        && !EstouComprando
         && _destinatarioId.HasValue
         && sessionService.UsuarioAtual is { } usuario
         && _destinatarioId.Value == usuario.Id
@@ -261,10 +279,7 @@ public sealed partial class MercadoViewModel(
                 (string.IsNullOrWhiteSpace(pedido.GrupoNome) ? string.Empty : $" • {pedido.GrupoNome}");
             MotivoRecusa = pedido.MotivoRecusa;
             Status = pedido.Status;
-            OnPropertyChanged(nameof(PodeRecusar));
-            OnPropertyChanged(nameof(PodeEntrarNoMercado));
-            OnPropertyChanged(nameof(CompradoresTexto));
-            OnPropertyChanged(nameof(TemCompradoresAtivos));
+            NotificarEstadoAcoes();
 
             Itens.Clear();
             foreach (var item in pedido.Itens)
@@ -279,7 +294,7 @@ public sealed partial class MercadoViewModel(
     [RelayCommand]
     private async Task AlternarCompradoAsync(MercadoItemViewModel? item)
     {
-        if (item is null || !PodeFinalizar)
+        if (item is null || !PedidoAtivo)
         {
             return;
         }
@@ -321,7 +336,7 @@ public sealed partial class MercadoViewModel(
     [RelayCommand]
     private async Task MarcarEmFaltaAsync(MercadoItemViewModel? item)
     {
-        if (item is null || !PodeFinalizar)
+        if (item is null || !PedidoAtivo)
         {
             return;
         }
@@ -374,9 +389,92 @@ public sealed partial class MercadoViewModel(
 
             _compradoresAtivos = atualizado.CompradoresAtivos;
             Status = atualizado.Status;
-            OnPropertyChanged(nameof(PodeEntrarNoMercado));
-            OnPropertyChanged(nameof(CompradoresTexto));
-            OnPropertyChanged(nameof(TemCompradoresAtivos));
+            NotificarEstadoAcoes();
+        });
+    }
+
+    [RelayCommand]
+    private async Task AbandonarCompraAsync()
+    {
+        if (!PodeAbandonarCompra)
+        {
+            return;
+        }
+
+        var page = Shell.Current?.CurrentPage;
+        if (page is not null)
+        {
+            var confirmar = await MainThread.InvokeOnMainThreadAsync(() =>
+                page.DisplayAlertAsync(
+                    "Abandonar compra",
+                    "Deseja abandonar o processo de compra? O pedido continuará aberto.",
+                    "Abandonar",
+                    "Voltar"));
+
+            if (!confirmar)
+            {
+                return;
+            }
+        }
+
+        await RunSafeAsync(async () =>
+        {
+            var atualizado = await apiService.AtualizarStatusPedidoAsync(
+                _pedidoId,
+                new AtualizarStatusPedidoRequest
+                {
+                    Status = StatusPedido.Aberto,
+                    AbandonarCompra = true
+                });
+
+            _compradoresAtivos = atualizado.CompradoresAtivos;
+            Status = atualizado.Status;
+            NotificarEstadoAcoes();
+        });
+    }
+
+    [RelayCommand]
+    private async Task CancelarPedidoAsync()
+    {
+        if (!PodeCancelarPedido)
+        {
+            return;
+        }
+
+        var page = Shell.Current?.CurrentPage;
+        if (page is not null)
+        {
+            var confirmar = await MainThread.InvokeOnMainThreadAsync(() =>
+                page.DisplayAlertAsync(
+                    "Cancelar pedido",
+                    "Deseja cancelar este pedido? Ele será encerrado e removido das listas ativas.",
+                    "Cancelar pedido",
+                    "Voltar"));
+
+            if (!confirmar)
+            {
+                return;
+            }
+        }
+
+        await RunSafeAsync(async () =>
+        {
+            var atualizado = await apiService.AtualizarStatusPedidoAsync(
+                _pedidoId,
+                new AtualizarStatusPedidoRequest { Status = StatusPedido.Cancelado });
+
+            _compradoresAtivos = atualizado.CompradoresAtivos;
+            Status = atualizado.Status;
+            NotificarEstadoAcoes();
+            WeakReferenceMessenger.Default.Send(new PedidoEncerradoMessage(_pedidoId));
+
+            await MainThread.InvokeOnMainThreadAsync(async () =>
+            {
+                if (Shell.Current is not null)
+                {
+                    await Shell.Current.GoToAsync("..");
+                }
+            });
         });
     }
 
@@ -424,9 +522,7 @@ public sealed partial class MercadoViewModel(
 
             _compradoresAtivos = atualizado.CompradoresAtivos;
             Status = atualizado.Status;
-            OnPropertyChanged(nameof(PodeEntrarNoMercado));
-            OnPropertyChanged(nameof(CompradoresTexto));
-            OnPropertyChanged(nameof(TemCompradoresAtivos));
+            NotificarEstadoAcoes();
 
             if (atualizado.Status == StatusPedido.Concluido)
             {
@@ -555,9 +651,20 @@ public sealed partial class MercadoViewModel(
                 MotivoRecusa = evt.MotivoRecusa;
             }
 
-            OnPropertyChanged(nameof(PodeEntrarNoMercado));
-            OnPropertyChanged(nameof(CompradoresTexto));
-            OnPropertyChanged(nameof(TemCompradoresAtivos));
+            NotificarEstadoAcoes();
         });
+    }
+
+    private void NotificarEstadoAcoes()
+    {
+        OnPropertyChanged(nameof(PedidoAtivo));
+        OnPropertyChanged(nameof(EstouComprando));
+        OnPropertyChanged(nameof(PodeEntrarNoMercado));
+        OnPropertyChanged(nameof(PodeFinalizar));
+        OnPropertyChanged(nameof(PodeAbandonarCompra));
+        OnPropertyChanged(nameof(PodeRecusar));
+        OnPropertyChanged(nameof(PodeCancelarPedido));
+        OnPropertyChanged(nameof(CompradoresTexto));
+        OnPropertyChanged(nameof(TemCompradoresAtivos));
     }
 }

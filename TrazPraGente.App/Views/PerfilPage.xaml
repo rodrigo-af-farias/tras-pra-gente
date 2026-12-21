@@ -150,20 +150,6 @@
                         TextColor="{Binding EscuroTextColor}" />
             </Grid>
 
-            <!-- Testar Notificações Push -->
-            <Button Text="Testar notificação Push"
-                    Command="{Binding TestarPushCommand}"
-                    IsEnabled="{Binding IsNotBusy}"
-                    Margin="0,8,0,0"
-                    HeightRequest="48"
-                    CornerRadius="12"
-                    FontSize="14"
-                    FontAttributes="Bold"
-                    BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}"
-                    BorderColor="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
-                    BorderWidth="1"
-                    TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-
             <!-- Sair da conta -->
             <Button Text="Sair da conta"
                     Command="{Binding SairCommand}"
