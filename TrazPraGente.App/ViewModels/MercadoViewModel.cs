@@ -8,7 +8,7 @@ using TrazPraGente.Shared.Enums;
 
 namespace TrazPraGente.App.ViewModels;
 
-public sealed partial class MercadoItemViewModel(PedidoItemDto dto) : ObservableObject
+public sealed partial class MercadoItemViewModel(PedidoItemDto dto, bool ehGrupo) : ObservableObject
 {
     public Guid Id { get; } = dto.Id;
     public string Descricao { get; } = dto.Descricao;
@@ -37,7 +37,7 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto) : Observable
     [NotifyPropertyChangedFor(nameof(CompradoPorTexto))]
     private string? _compradoPorNome = dto.CompradoPorNome;
 
-    public bool MostrarCompradoPor => Comprado && !string.IsNullOrWhiteSpace(CompradoPorNome);
+    public bool MostrarCompradoPor => ehGrupo && Comprado && !string.IsNullOrWhiteSpace(CompradoPorNome);
     public string CompradoPorTexto => string.IsNullOrWhiteSpace(CompradoPorNome)
         ? string.Empty
         : $"Comprado por {CompradoPorNome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? CompradoPorNome}";
@@ -127,7 +127,9 @@ public sealed partial class MercadoViewModel(
     public ObservableCollection<MercadoItemViewModel> Itens { get; } = new();
 
     public bool TemMotivoRecusa => !string.IsNullOrWhiteSpace(MotivoRecusa);
-    public string CompradoresTexto => HomeViewModel.FormatarCompradores(_compradoresAtivos);
+    public string CompradoresTexto => _ehGrupo
+        ? HomeViewModel.FormatarCompradores(_compradoresAtivos)
+        : string.Empty;
     public bool TemCompradoresAtivos => !string.IsNullOrWhiteSpace(CompradoresTexto);
 
     public bool PedidoAtivo => Status is StatusPedido.Aberto or StatusPedido.NoMercado;
@@ -284,7 +286,7 @@ public sealed partial class MercadoViewModel(
             Itens.Clear();
             foreach (var item in pedido.Itens)
             {
-                Itens.Add(new MercadoItemViewModel(item));
+                Itens.Add(new MercadoItemViewModel(item, _ehGrupo));
             }
 
             OnPropertyChanged(nameof(ProgressoResumo));
@@ -407,7 +409,7 @@ public sealed partial class MercadoViewModel(
             var confirmar = await MainThread.InvokeOnMainThreadAsync(() =>
                 page.DisplayAlertAsync(
                     "Abandonar compra",
-                    "Deseja abandonar o processo de compra? O pedido continuará aberto.",
+                    "Deseja abandonar a compra? Os itens que você marcou serão desfeitos e o pedido continuará aberto.",
                     "Abandonar",
                     "Voltar"));
 
@@ -429,6 +431,19 @@ public sealed partial class MercadoViewModel(
 
             _compradoresAtivos = atualizado.CompradoresAtivos;
             Status = atualizado.Status;
+
+            foreach (var dto in atualizado.Itens)
+            {
+                var itemLocal = Itens.FirstOrDefault(i => i.Id == dto.Id);
+                if (itemLocal is not null)
+                {
+                    itemLocal.Comprado = dto.Comprado;
+                    itemLocal.EmFalta = dto.EmFalta;
+                    itemLocal.CompradoPorNome = dto.CompradoPorNome;
+                }
+            }
+
+            OnPropertyChanged(nameof(ProgressoResumo));
             NotificarEstadoAcoes();
         });
     }

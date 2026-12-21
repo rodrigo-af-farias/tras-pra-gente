@@ -22,7 +22,9 @@ public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
     public int TotalItens => Pedido.Itens.Count;
     public int ItensComprados => Pedido.Itens.Count(i => i.Comprado);
     public string ProgressoTexto => $"{ItensComprados}/{TotalItens} itens";
-    public string CompradoresTexto => HomeViewModel.FormatarCompradores(Pedido.CompradoresAtivos);
+    public string CompradoresTexto => Pedido.GrupoId.HasValue
+        ? HomeViewModel.FormatarCompradores(Pedido.CompradoresAtivos)
+        : string.Empty;
     public bool TemCompradoresAtivos => !string.IsNullOrWhiteSpace(CompradoresTexto);
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
     public bool IsNoMercado => Pedido.Status == StatusPedido.NoMercado;

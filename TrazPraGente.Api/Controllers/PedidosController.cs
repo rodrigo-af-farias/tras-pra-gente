@@ -245,6 +245,7 @@ public sealed class PedidosController(
 
         var finalizouParcialmente = false;
         var abandonouCompra = false;
+        var itensRevertidos = new List<PedidoItem>();
         var itensPendentes = pedido.Itens.Count(i => !i.Comprado && !i.EmFalta);
 
         if (request.AbandonarCompra)
@@ -253,6 +254,21 @@ public sealed class PedidosController(
             if (meuRegistro is not null)
             {
                 pedido.CompradoresAtivos.Remove(meuRegistro);
+            }
+
+            foreach (var item in pedido.Itens)
+            {
+                var marcadoPorMim = item.CompradoPorId == eu.Id
+                    || (!pedido.GrupoId.HasValue && item.EmFalta && item.CompradoPorId is null);
+
+                if (marcadoPorMim && (item.Comprado || item.EmFalta))
+                {
+                    item.Comprado = false;
+                    item.EmFalta = false;
+                    item.CompradoPorId = null;
+                    item.CompradoPor = null;
+                    itensRevertidos.Add(item);
+                }
             }
 
             pedido.Status = pedido.CompradoresAtivos.Count > 0
@@ -345,6 +361,24 @@ public sealed class PedidosController(
             .Groups(gruposNotificacao)
             .SendAsync(SignalRConstants.ClientEvents.StatusPedidoAtualizado, eventoStatus, cancellationToken);
 
+        foreach (var itemRevertido in itensRevertidos)
+        {
+            var eventoItemRevertido = new PedidoItemAtualizadoEvent
+            {
+                PedidoId = pedido.Id,
+                ItemId = itemRevertido.Id,
+                Comprado = false,
+                EmFalta = false,
+                CompradoPorId = null,
+                CompradoPorNome = null,
+                AtualizadoEmUtc = DateTime.UtcNow
+            };
+
+            await pedidoHubContext.Clients
+                .Group(PedidoHub.ObterNomeGrupoPedido(pedido.Id))
+                .SendAsync(SignalRConstants.ClientEvents.ItemAtualizado, eventoItemRevertido, cancellationToken);
+        }
+
         if (abandonouCompra)
         {
             await fcmPushService.NotificarCompraAbandonadaAsync(pedido, eu, outrosParticipantesIds, cancellationToken);
@@ -416,8 +450,8 @@ public sealed class PedidosController(
 
         item.Comprado = request.Comprado;
         item.EmFalta = request.EmFalta;
-        item.CompradoPorId = request.Comprado ? eu.Id : null;
-        item.CompradoPor = request.Comprado ? eu : null;
+        item.CompradoPorId = (request.Comprado || request.EmFalta) ? eu.Id : null;
+        item.CompradoPor = (request.Comprado || request.EmFalta) ? eu : null;
 
         await dbContext.SaveChangesAsync(cancellationToken);
 
