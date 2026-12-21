@@ -16,6 +16,10 @@ public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
     public PedidoResponse Pedido { get; } = pedido;
     public Guid Id => Pedido.Id;
     public string TituloExibicao => string.IsNullOrWhiteSpace(Pedido.Titulo) ? "Lista Rápida" : Pedido.Titulo;
+    public bool EhGrupo => Pedido.GrupoId.HasValue;
+    public string TipoPedidoBadge => Pedido.GrupoId.HasValue
+        ? "Grupo"
+        : (Pedido.DestinatarioId == Pedido.SolicitanteId ? "Minha lista" : "Direto");
     public string ContextoPessoa => ehRecebido
         ? $"De: {Pedido.SolicitanteNome}" + (string.IsNullOrWhiteSpace(Pedido.GrupoNome) ? string.Empty : $" • {Pedido.GrupoNome}")
         : $"Para: {Pedido.GrupoNome ?? Pedido.DestinatarioNome ?? "Contato"}";
@@ -186,7 +190,17 @@ public sealed partial class HomeViewModel(
 
         try
         {
-            var detalhes = await apiService.ObterConviteLinkAsync(token);
+            DetalhesConviteLinkResponse? detalhes = null;
+            await RunSafeAsync(async () =>
+            {
+                detalhes = await apiService.ObterConviteLinkAsync(token);
+            });
+
+            if (detalhes is null)
+            {
+                return;
+            }
+
             var page = Shell.Current?.CurrentPage;
             if (page is null)
             {
@@ -205,12 +219,21 @@ public sealed partial class HomeViewModel(
                 return;
             }
 
-            await apiService.SolicitarConexaoPorLinkAsync(token);
-            await MainThread.InvokeOnMainThreadAsync(() =>
-                page.DisplayAlertAsync(
-                    "Pedido enviado",
-                    $"Pedido de conexão enviado para {detalhes.CriadoPorNome}. Aguarde o aceite.",
-                    "OK"));
+            var enviado = false;
+            await RunSafeAsync(async () =>
+            {
+                await apiService.SolicitarConexaoPorLinkAsync(token);
+                enviado = true;
+            });
+
+            if (enviado)
+            {
+                await MainThread.InvokeOnMainThreadAsync(() =>
+                    page.DisplayAlertAsync(
+                        "Pedido enviado",
+                        $"Pedido de conexão enviado para {detalhes.CriadoPorNome}. Aguarde o aceite.",
+                        "OK"));
+            }
         }
         catch (ApiException ex)
         {

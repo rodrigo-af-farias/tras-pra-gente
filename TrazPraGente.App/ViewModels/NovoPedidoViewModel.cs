@@ -2,7 +2,6 @@ using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using TrazPraGente.App.Services;
-using TrazPraGente.Shared.Constants;
 using TrazPraGente.Shared.DTOs;
 using TrazPraGente.Shared.Enums;
 
@@ -85,6 +84,30 @@ public sealed partial class NovoPedidoViewModel(
 {
     public event Action? SolicitarFocoItem;
 
+    private DestinoPedidoOption? _destinoParaMim;
+    private bool _destinosCarregados;
+    private readonly List<DestinoPedidoOption> _todosContatos = new();
+    private readonly List<DestinoPedidoOption> _todosGrupos = new();
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(IsModoParaMim))]
+    [NotifyPropertyChangedFor(nameof(IsModoContato))]
+    [NotifyPropertyChangedFor(nameof(IsModoGrupo))]
+    [NotifyPropertyChangedFor(nameof(MostrarListaDestinos))]
+    [NotifyPropertyChangedFor(nameof(MostrarBuscaDestino))]
+    [NotifyPropertyChangedFor(nameof(SemDestinosNaCategoria))]
+    [NotifyPropertyChangedFor(nameof(MensagemSemDestinos))]
+    [NotifyPropertyChangedFor(nameof(ModoParaMimBg))]
+    [NotifyPropertyChangedFor(nameof(ModoParaMimText))]
+    [NotifyPropertyChangedFor(nameof(ModoContatoBg))]
+    [NotifyPropertyChangedFor(nameof(ModoContatoText))]
+    [NotifyPropertyChangedFor(nameof(ModoGrupoBg))]
+    [NotifyPropertyChangedFor(nameof(ModoGrupoText))]
+    private string _modoDestino = "mim";
+
+    [ObservableProperty]
+    private string _filtroDestino = string.Empty;
+
     [ObservableProperty]
     private string _titulo = string.Empty;
 
@@ -100,9 +123,8 @@ public sealed partial class NovoPedidoViewModel(
     [ObservableProperty]
     private DestinoPedidoOption? _destinoSelecionado;
 
-    public ObservableCollection<DestinoPedidoOption> Destinos { get; } = new();
+    public ObservableCollection<DestinoPedidoOption> DestinosVisiveis { get; } = new();
     public ObservableCollection<ItemRascunho> Itens { get; } = new();
-    public IReadOnlyList<string> TitulosSugeridos => TitulosRapidos.Padrao;
     public IReadOnlyList<string> ItensRecorrentes { get; } =
     [
         "Pão de sal",
@@ -114,21 +136,84 @@ public sealed partial class NovoPedidoViewModel(
         "Água"
     ];
 
+    private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
+    private static Color ActiveBg => IsDark ? Color.FromArgb("#B8501A") : Color.FromArgb("#C85A17");
+    private static Color InactiveBg => IsDark ? Color.FromArgb("#1E1E1E") : Colors.White;
+    private static Color InactiveText => IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A");
+
+    public bool IsModoParaMim => ModoDestino == "mim";
+    public bool IsModoContato => ModoDestino == "contato";
+    public bool IsModoGrupo => ModoDestino == "grupo";
+
+    public Color ModoParaMimBg => IsModoParaMim ? ActiveBg : InactiveBg;
+    public Color ModoParaMimText => IsModoParaMim ? Colors.White : InactiveText;
+    public Color ModoContatoBg => IsModoContato ? ActiveBg : InactiveBg;
+    public Color ModoContatoText => IsModoContato ? Colors.White : InactiveText;
+    public Color ModoGrupoBg => IsModoGrupo ? ActiveBg : InactiveBg;
+    public Color ModoGrupoText => IsModoGrupo ? Colors.White : InactiveText;
+
+    public bool MostrarListaDestinos => !IsModoParaMim && DestinosVisiveis.Count > 0;
+    public bool MostrarBuscaDestino => (IsModoContato && _todosContatos.Count >= 4)
+        || (IsModoGrupo && _todosGrupos.Count >= 4);
+    public bool SemDestinosNaCategoria => _destinosCarregados && !IsModoParaMim && DestinosVisiveis.Count == 0;
+    public string MensagemSemDestinos => IsModoContato
+        ? (_todosContatos.Count == 0 ? "Nenhum contato conectado ainda." : "Nenhum contato encontrado.")
+        : (_todosGrupos.Count == 0 ? "Nenhum grupo criado ainda." : "Nenhum grupo encontrado.");
+
     public bool PodeEnviar => Itens.Count > 0 && DestinoSelecionado is not null && !IsBusy;
+
+    partial void OnFiltroDestinoChanged(string value) => AtualizarDestinosVisiveis();
+
+    [RelayCommand]
+    private void SelecionarModoDestino(string modo)
+    {
+        if (string.IsNullOrWhiteSpace(modo))
+        {
+            return;
+        }
+
+        ErrorMessage = null;
+        FiltroDestino = string.Empty;
+        ModoDestino = modo.ToLowerInvariant();
+
+        if (IsModoParaMim)
+        {
+            SelecionarDestino(_destinoParaMim);
+            DestinosVisiveis.Clear();
+            NotificarEstadoDestinos();
+            return;
+        }
+
+        AtualizarDestinosVisiveis();
+
+        var listaAtual = IsModoContato ? _todosContatos : _todosGrupos;
+        var jaSelecionadoNaLista = DestinoSelecionado is not null
+            && listaAtual.Any(d => d.Id == DestinoSelecionado.Id && d.EhGrupo == DestinoSelecionado.EhGrupo);
+
+        if (!jaSelecionadoNaLista)
+        {
+            SelecionarDestino(listaAtual.FirstOrDefault());
+        }
+    }
 
     [RelayCommand]
     private async Task CarregarDestinosAsync()
     {
-        // Mostra e seleciona "Para mim" imediatamente (0ms) se já houver usuário em sessão.
-        if (Destinos.Count == 0 && sessionService.UsuarioAtual is { } usuarioEmCache)
+        OnPropertyChanged(nameof(ModoParaMimBg));
+        OnPropertyChanged(nameof(ModoParaMimText));
+        OnPropertyChanged(nameof(ModoContatoBg));
+        OnPropertyChanged(nameof(ModoContatoText));
+        OnPropertyChanged(nameof(ModoGrupoBg));
+        OnPropertyChanged(nameof(ModoGrupoText));
+
+        if (_destinoParaMim is null && sessionService.UsuarioAtual is { } usuarioEmCache)
         {
-            var paraMimInicial = new DestinoPedidoOption(
+            _destinoParaMim = new DestinoPedidoOption(
                 usuarioEmCache.Id,
                 "Para mim",
                 ehGrupo: false,
                 "Minha lista");
-            Destinos.Add(paraMimInicial);
-            SelecionarDestino(paraMimInicial);
+            SelecionarDestino(_destinoParaMim);
         }
 
         await RunSafeAsync(async () =>
@@ -147,83 +232,114 @@ public sealed partial class NovoPedidoViewModel(
             var selecionadoAnteriorId = DestinoSelecionado?.Id;
             var selecionadoAnteriorGrupo = DestinoSelecionado?.EhGrupo;
 
-            var novosDestinos = new List<DestinoPedidoOption>();
-
-            if (sessionService.UsuarioAtual is { } usuarioAtual)
-            {
-                novosDestinos.Add(new DestinoPedidoOption(
-                    usuarioAtual.Id,
-                    "Para mim",
+            var contatosCarregados = conexoesTask.Result
+                .Where(c => c.Status == StatusConexao.Aceito)
+                .OrderBy(c => c.Contato.Nome)
+                .Select(c => new DestinoPedidoOption(
+                    c.Contato.Id,
+                    c.Contato.Nome,
                     ehGrupo: false,
-                    "Minha lista"));
-            }
+                    c.Contato.CodigoContato))
+                .ToList();
 
-            foreach (var grupo in gruposTask.Result)
-            {
-                novosDestinos.Add(new DestinoPedidoOption(
-                    grupo.Id,
-                    grupo.Nome,
+            var gruposCarregados = gruposTask.Result
+                .OrderBy(g => g.Nome)
+                .Select(g => new DestinoPedidoOption(
+                    g.Id,
+                    g.Nome,
                     ehGrupo: true,
-                    $"{grupo.Membros.Count} pessoas"));
-            }
-
-            foreach (var conexao in conexoesTask.Result.Where(c => c.Status == StatusConexao.Aceito))
-            {
-                novosDestinos.Add(new DestinoPedidoOption(
-                    conexao.Contato.Id,
-                    conexao.Contato.Nome,
-                    ehGrupo: false,
-                    conexao.Contato.CodigoContato));
-            }
+                    $"{g.Membros.Count} {(g.Membros.Count == 1 ? "pessoa" : "pessoas")}"))
+                .ToList();
 
             await MainThread.InvokeOnMainThreadAsync(() =>
             {
-                Destinos.Clear();
-                foreach (var d in novosDestinos)
+                if (sessionService.UsuarioAtual is { } usuarioAtual)
                 {
-                    Destinos.Add(d);
+                    _destinoParaMim = new DestinoPedidoOption(
+                        usuarioAtual.Id,
+                        "Para mim",
+                        ehGrupo: false,
+                        "Minha lista");
                 }
 
-                var restaurado = selecionadoAnteriorId.HasValue
-                    ? Destinos.FirstOrDefault(d => d.Id == selecionadoAnteriorId.Value && d.EhGrupo == selecionadoAnteriorGrupo)
-                    : null;
+                _todosContatos.Clear();
+                _todosContatos.AddRange(contatosCarregados);
 
-                if (restaurado is not null)
+                _todosGrupos.Clear();
+                _todosGrupos.AddRange(gruposCarregados);
+                _destinosCarregados = true;
+
+                AtualizarDestinosVisiveis();
+
+                if (IsModoParaMim)
                 {
-                    SelecionarDestino(restaurado);
+                    SelecionarDestino(_destinoParaMim);
                 }
-                else if (Destinos.Count > 0)
+                else
                 {
-                    SelecionarDestino(Destinos[0]);
+                    var listaAtual = IsModoContato ? _todosContatos : _todosGrupos;
+                    var restaurado = selecionadoAnteriorId.HasValue
+                        ? listaAtual.FirstOrDefault(d => d.Id == selecionadoAnteriorId.Value && d.EhGrupo == selecionadoAnteriorGrupo)
+                        : null;
+
+                    SelecionarDestino(restaurado ?? listaAtual.FirstOrDefault());
                 }
             });
-        }, showBusy: false);
+        });
+    }
+
+    private void AtualizarDestinosVisiveis()
+    {
+        DestinosVisiveis.Clear();
+
+        if (!IsModoParaMim)
+        {
+            var origem = IsModoContato ? _todosContatos : _todosGrupos;
+            var termo = (FiltroDestino ?? string.Empty).Trim();
+
+            var filtrados = string.IsNullOrWhiteSpace(termo)
+                ? origem
+                : origem.Where(d =>
+                    d.Nome.Contains(termo, StringComparison.OrdinalIgnoreCase)
+                    || d.Subtitulo.Contains(termo, StringComparison.OrdinalIgnoreCase));
+
+            foreach (var item in filtrados)
+            {
+                DestinosVisiveis.Add(item);
+            }
+        }
+
+        NotificarEstadoDestinos();
+    }
+
+    private void NotificarEstadoDestinos()
+    {
+        OnPropertyChanged(nameof(MostrarListaDestinos));
+        OnPropertyChanged(nameof(MostrarBuscaDestino));
+        OnPropertyChanged(nameof(SemDestinosNaCategoria));
+        OnPropertyChanged(nameof(MensagemSemDestinos));
     }
 
     [RelayCommand]
     private void SelecionarDestino(DestinoPedidoOption? destino)
     {
-        if (destino is null)
+        foreach (var item in _todosContatos)
         {
-            return;
+            item.Selecionado = destino is not null && !destino.EhGrupo && item.Id == destino.Id;
         }
 
-        foreach (var item in Destinos)
+        foreach (var item in _todosGrupos)
         {
-            item.Selecionado = item.Id == destino.Id && item.EhGrupo == destino.EhGrupo;
+            item.Selecionado = destino is not null && destino.EhGrupo && item.Id == destino.Id;
+        }
+
+        if (_destinoParaMim is not null)
+        {
+            _destinoParaMim.Selecionado = destino is not null && !destino.EhGrupo && _destinoParaMim.Id == destino.Id;
         }
 
         DestinoSelecionado = destino;
         OnPropertyChanged(nameof(PodeEnviar));
-    }
-
-    [RelayCommand]
-    private void SelecionarTituloRapido(string? tituloSugerido)
-    {
-        if (!string.IsNullOrWhiteSpace(tituloSugerido))
-        {
-            Titulo = tituloSugerido;
-        }
     }
 
     [RelayCommand]

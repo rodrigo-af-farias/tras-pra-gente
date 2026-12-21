@@ -28,9 +28,8 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
    - Botão superior **`👥 Contatos`** abre `ContatosPage`; botão fixo no rodapé **`+ Novo Traz pra Gente`** abre `NovoPedidoPage`; toque em qualquer card abre `MercadoPage`.
 
 3. **`NovoPedidoPage` (`Views/NovoPedidoPage.xaml` + `NovoPedidoViewModel`):**
-   - Carrossel horizontal **Para quem?**: lista Grupos, Contatos aceitos e sempre inclui **`Para mim (Minha lista)`** (auto-selecionado se não houver outro destino).
-   - Chips rápidos de título (`Padaria`, `Mercado`, `Farmácia`, `Churrasco`) + campo de título opcional.
-   - Input contínuo de itens (`Enter` adiciona e retorna foco automático) + quantidade/observação opcionais + chips de itens recorrentes (`Pão de sal`, `Leite`, `Café`, `Manteiga`, `Carvão`, `Gelo`, `Água`).
+   - Seletor fixo **Para quem?** em 3 modos (**`Para mim`** | **`Contato`** | **`Grupo`**), com lista vertical compacta e busca rápida por nome quando houver 4 ou mais contatos/grupos (sem rolagem horizontal longa).
+   - Campo de título opcional + input contínuo de itens (`Enter` adiciona e retorna foco automático) + quantidade/observação opcionais + chips de itens recorrentes (`Pão de sal`, `Leite`, `Café`, `Manteiga`, `Carvão`, `Gelo`, `Água`).
    - Botão verde **`Enviar Pedido`** chama `POST /api/pedidos` e retorna para `HomePage`.
 
 4. **`MercadoPage` — Check-list ao vivo (`Views/MercadoPage.xaml` + `MercadoViewModel`):**

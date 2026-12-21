@@ -28,6 +28,8 @@ public sealed class HistoricoPedidoItem(PedidoResponse pedido)
     }
 
     public bool IsRecusado => Pedido.Status == StatusPedido.Recusado;
+    public bool FinalizadoIncompleto => Pedido.Status == StatusPedido.Concluido
+        && Pedido.Itens.Any(i => !i.Comprado && !i.EmFalta);
     public Color StatusColor => IsRecusado ? Color.FromArgb("#EF4444") : Color.FromArgb("#16A34A");
     public string? MotivoRecusa => Pedido.MotivoRecusa;
     public bool TemMotivoRecusa => !string.IsNullOrWhiteSpace(MotivoRecusa);
@@ -52,10 +54,12 @@ public sealed class HistoricoPedidoItem(PedidoResponse pedido)
 
 public sealed partial class HistoricoViewModel(IApiService apiService) : BaseViewModel
 {
+    private bool _dadosCarregados;
+
     public ObservableCollection<HistoricoPedidoItem> Concluidos { get; } = new();
 
     public bool TemHistorico => Concluidos.Count > 0;
-    public bool SemHistorico => !TemHistorico && !IsBusy;
+    public bool SemHistorico => _dadosCarregados && !TemHistorico;
 
     [RelayCommand]
     private async Task CarregarHistoricoAsync()
@@ -83,12 +87,11 @@ public sealed partial class HistoricoViewModel(IApiService apiService) : BaseVie
                     Concluidos.Add(new HistoricoPedidoItem(pedido));
                 }
 
+                _dadosCarregados = true;
                 OnPropertyChanged(nameof(TemHistorico));
                 OnPropertyChanged(nameof(SemHistorico));
             });
         });
-
-        OnPropertyChanged(nameof(SemHistorico));
     }
 
     [RelayCommand]

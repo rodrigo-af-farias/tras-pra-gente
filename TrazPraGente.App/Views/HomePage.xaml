@@ -2,13 +2,15 @@
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
              xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              xmlns:vm="clr-namespace:TrazPraGente.App.ViewModels"
+             xmlns:controls="clr-namespace:TrazPraGente.App.Views.Controls"
              x:Class="TrazPraGente.App.Views.HomePage"
              x:Name="ThisPage"
              x:DataType="vm:HomeViewModel"
              Shell.NavBarIsVisible="False"
              BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
 
-    <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="16,16,16,20" RowSpacing="12">
+    <Grid>
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="16,16,16,20" RowSpacing="12">
 
         <!-- Cabeçalho (nome clicável abre Minha Conta / Histórico / Tema) -->
         <Grid Grid.Row="0" ColumnDefinitions="*,Auto" ColumnSpacing="12">
@@ -102,12 +104,6 @@
                      RefreshColor="{StaticResource Primary}">
             <ScrollView>
                 <Grid>
-                    <ActivityIndicator IsRunning="{Binding MostrandoCarregamento}"
-                                       IsVisible="{Binding MostrandoCarregamento}"
-                                       Color="{StaticResource Primary}"
-                                       VerticalOptions="Center"
-                                       HorizontalOptions="Center" />
-
                     <VerticalStackLayout IsVisible="{Binding SemPedidos}"
                                          VerticalOptions="Center"
                                          HorizontalOptions="Center"
@@ -159,16 +155,27 @@
                                                FontAttributes="Bold"
                                                TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
 
-                                        <Border Grid.Row="0" Grid.Column="1"
-                                                Padding="10,4"
-                                                StrokeThickness="0"
-                                                StrokeShape="RoundRectangle 8"
-                                                BackgroundColor="{Binding StatusBadgeBackground}">
-                                            <Label Text="{Binding StatusBadge}"
-                                                   FontSize="12"
-                                                   FontAttributes="Bold"
-                                                   TextColor="{Binding StatusBadgeTextColor}" />
-                                        </Border>
+                                        <HorizontalStackLayout Grid.Row="0" Grid.Column="1" Spacing="6" VerticalOptions="Center">
+                                            <Border Padding="8,4"
+                                                    StrokeThickness="0"
+                                                    StrokeShape="RoundRectangle 8"
+                                                    BackgroundColor="{AppThemeBinding Light={StaticResource IconNeutralBgLight}, Dark={StaticResource IconNeutralBgDark}}">
+                                                <Label Text="{Binding TipoPedidoBadge}"
+                                                       FontSize="11"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{AppThemeBinding Light={StaticResource IconNeutralFgLight}, Dark={StaticResource IconNeutralFgDark}}" />
+                                            </Border>
+
+                                            <Border Padding="10,4"
+                                                    StrokeThickness="0"
+                                                    StrokeShape="RoundRectangle 8"
+                                                    BackgroundColor="{Binding StatusBadgeBackground}">
+                                                <Label Text="{Binding StatusBadge}"
+                                                       FontSize="12"
+                                                       FontAttributes="Bold"
+                                                       TextColor="{Binding StatusBadgeTextColor}" />
+                                            </Border>
+                                        </HorizontalStackLayout>
 
                                         <Label Grid.Row="1" Grid.Column="0"
                                                Text="{Binding ContextoPessoa}"
@@ -199,7 +206,7 @@
 
         <!-- Botão fixo no rodapé (uso com uma mão) -->
         <Button Grid.Row="4"
-                Text="+ Novo Traz pra Gente"
+                Text="Novo Traz pra Gente"
                 Command="{Binding AbrirNovoPedidoCommand}"
                 HeightRequest="56"
                 CornerRadius="16"
@@ -207,5 +214,8 @@
                 FontAttributes="Bold"
                 BackgroundColor="{StaticResource Primary}"
                 TextColor="{StaticResource White}" />
+        </Grid>
+
+        <controls:LoadingOverlay />
     </Grid>
 </ContentPage>

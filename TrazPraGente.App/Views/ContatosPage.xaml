@@ -324,7 +324,9 @@
                                         HeightRequest="46"
                                         CornerRadius="12"
                                         FontAttributes="Bold"
-                                        BackgroundColor="{StaticResource PrimaryDark}"
+                                        BackgroundColor="{StaticResource WhatsAppGreen}"
+                                        BorderColor="{StaticResource White}"
+                                        BorderWidth="1"
                                         TextColor="{StaticResource White}" />
 
                                 <Button Text="Revogar links ativos"

@@ -114,6 +114,7 @@
 
                             <Grid ColumnDefinitions="Auto,*,Auto" ColumnSpacing="14">
                                 <Border Grid.Column="0"
+                                        IsVisible="{Binding MostrarCheckbox}"
                                         WidthRequest="36"
                                         HeightRequest="36"
                                         StrokeShape="RoundRectangle 10"

@@ -83,10 +83,22 @@ public sealed class FcmPushService(
     {
         var comprados = pedido.Itens.Count(i => i.Comprado);
         var emFalta = pedido.Itens.Count(i => i.EmFalta);
+        var pendentes = pedido.Itens.Count(i => !i.Comprado && !i.EmFalta);
         var detalheFalta = emFalta > 0 ? $" ({emFalta} em falta)" : string.Empty;
 
-        var titulo = "Compra finalizada!";
-        var corpo = $"{finalizador.Nome} concluiu o pedido: {comprados}/{pedido.Itens.Count} itens comprados{detalheFalta}.";
+        string titulo;
+        string corpo;
+        if (!pedido.GrupoId.HasValue && pendentes > 0)
+        {
+            var unidade = pendentes == 1 ? "item pendente" : "itens pendentes";
+            titulo = "Compra finalizada (incompleta)";
+            corpo = $"{finalizador.Nome} finalizou o pedido de forma incompleta: {comprados}/{pedido.Itens.Count} comprados{detalheFalta} ({pendentes} {unidade}).";
+        }
+        else
+        {
+            titulo = "Compra finalizada!";
+            corpo = $"{finalizador.Nome} concluiu o pedido: {comprados}/{pedido.Itens.Count} itens comprados{detalheFalta}.";
+        }
         var dados = new Dictionary<string, string>
         {
             ["tipo"] = "pedido_concluido",

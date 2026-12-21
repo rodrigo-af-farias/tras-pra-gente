@@ -14,20 +14,69 @@
         <ScrollView Grid.Row="0">
             <VerticalStackLayout Spacing="14">
 
-                <!-- 1. Carrossel horizontal de Destinos (Contatos e Grupos) -->
+                <!-- 1. Seleção fixa de Destino: Para mim | Contato | Grupo -->
                 <Label Text="Para quem?"
                        FontSize="15"
                        FontAttributes="Bold"
                        TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
 
-                <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-                    <HorizontalStackLayout BindableLayout.ItemsSource="{Binding Destinos}" Spacing="10">
+                <Grid ColumnDefinitions="*,*,*" ColumnSpacing="8">
+                    <Button Grid.Column="0"
+                            Text="Para mim"
+                            Command="{Binding SelecionarModoDestinoCommand}"
+                            CommandParameter="mim"
+                            HeightRequest="46"
+                            CornerRadius="12"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            BackgroundColor="{Binding ModoParaMimBg}"
+                            TextColor="{Binding ModoParaMimText}" />
+
+                    <Button Grid.Column="1"
+                            Text="Contato"
+                            Command="{Binding SelecionarModoDestinoCommand}"
+                            CommandParameter="contato"
+                            HeightRequest="46"
+                            CornerRadius="12"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            BackgroundColor="{Binding ModoContatoBg}"
+                            TextColor="{Binding ModoContatoText}" />
+
+                    <Button Grid.Column="2"
+                            Text="Grupo"
+                            Command="{Binding SelecionarModoDestinoCommand}"
+                            CommandParameter="grupo"
+                            HeightRequest="46"
+                            CornerRadius="12"
+                            FontSize="14"
+                            FontAttributes="Bold"
+                            BackgroundColor="{Binding ModoGrupoBg}"
+                            TextColor="{Binding ModoGrupoText}" />
+                </Grid>
+
+                <!-- Busca rápida quando houver vários contatos/grupos -->
+                <Entry IsVisible="{Binding MostrarBuscaDestino}"
+                       Placeholder="Buscar por nome..."
+                       Text="{Binding FiltroDestino}"
+                       HeightRequest="44"
+                       FontSize="14"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                <!-- Lista vertical compacta de Contatos ou Grupos -->
+                <Label IsVisible="{Binding SemDestinosNaCategoria}"
+                       Text="{Binding MensagemSemDestinos}"
+                       FontSize="13"
+                       TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+
+                <ScrollView IsVisible="{Binding MostrarListaDestinos}"
+                            MaximumHeightRequest="190">
+                    <VerticalStackLayout BindableLayout.ItemsSource="{Binding DestinosVisiveis}" Spacing="8">
                         <BindableLayout.ItemTemplate>
                             <DataTemplate x:DataType="vm:DestinoPedidoOption">
                                 <Border Padding="14,10"
-                                        MinimumWidthRequest="130"
-                                        HeightRequest="66"
-                                        StrokeShape="RoundRectangle 14"
+                                        MinimumHeightRequest="56"
+                                        StrokeShape="RoundRectangle 12"
                                         StrokeThickness="2"
                                         Stroke="{Binding CardStroke}"
                                         BackgroundColor="{Binding CardBackgroundColor}">
@@ -66,29 +115,7 @@
                                 </Border>
                             </DataTemplate>
                         </BindableLayout.ItemTemplate>
-                    </HorizontalStackLayout>
-                </ScrollView>
-
-                <!-- 2. Chips rápidos de título -->
-                <ScrollView Orientation="Horizontal" HorizontalScrollBarVisibility="Never">
-                    <HorizontalStackLayout BindableLayout.ItemsSource="{Binding TitulosSugeridos}" Spacing="8">
-                        <BindableLayout.ItemTemplate>
-                            <DataTemplate x:DataType="x:String">
-                                <Button Text="{Binding .}"
-                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.SelecionarTituloRapidoCommand}"
-                                        CommandParameter="{Binding .}"
-                                        HeightRequest="44"
-                                        Padding="16,0"
-                                        CornerRadius="22"
-                                        FontSize="13"
-                                        FontAttributes="Bold"
-                                        BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}"
-                                        BorderColor="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
-                                        BorderWidth="1"
-                                        TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                            </DataTemplate>
-                        </BindableLayout.ItemTemplate>
-                    </HorizontalStackLayout>
+                    </VerticalStackLayout>
                 </ScrollView>
 
                 <Entry Placeholder="Título opcional (ex: Padaria, Mercado)"

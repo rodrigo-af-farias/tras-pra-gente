@@ -23,7 +23,14 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto, bool ehGrupo
     [NotifyPropertyChangedFor(nameof(CheckBackground))]
     [NotifyPropertyChangedFor(nameof(DescricaoDecorations))]
     [NotifyPropertyChangedFor(nameof(MostrarCompradoPor))]
+    [NotifyPropertyChangedFor(nameof(MostrarCheckbox))]
     private bool _comprado = dto.Comprado;
+
+    [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarCheckbox))]
+    private bool _modoCompraAtivo;
+
+    public bool MostrarCheckbox => ModoCompraAtivo || Comprado;
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Pendente))]
@@ -284,9 +291,14 @@ public sealed partial class MercadoViewModel(
             NotificarEstadoAcoes();
 
             Itens.Clear();
+            var comprandoAgora = EstouComprando;
             foreach (var item in pedido.Itens)
             {
-                Itens.Add(new MercadoItemViewModel(item, _ehGrupo));
+                var itemVm = new MercadoItemViewModel(item, _ehGrupo)
+                {
+                    ModoCompraAtivo = comprandoAgora
+                };
+                Itens.Add(itemVm);
             }
 
             OnPropertyChanged(nameof(ProgressoResumo));
@@ -305,7 +317,7 @@ public sealed partial class MercadoViewModel(
         {
             if (PodeEntrarNoMercado)
             {
-                ErrorMessage = "Toque em \"Tô indo / No mercado\" para começar a marcar os itens.";
+                ErrorMessage = "Você ainda não iniciou esta compra. Inicie a compra para marcar itens.";
             }
 
             return;
@@ -314,35 +326,38 @@ public sealed partial class MercadoViewModel(
         var compradoAnterior = item.Comprado;
         var faltaAnterior = item.EmFalta;
 
-        item.Comprado = !compradoAnterior;
-        item.EmFalta = false;
-        OnPropertyChanged(nameof(ProgressoResumo));
-
-        try
+        await RunSafeAsync(async () =>
         {
-            var atualizado = await apiService.AtualizarStatusItemAsync(
-                _pedidoId,
-                item.Id,
-                new AtualizarStatusItemRequest
-                {
-                    Comprado = item.Comprado,
-                    EmFalta = false
-                });
-
-            item.Comprado = atualizado.Comprado;
-            item.EmFalta = atualizado.EmFalta;
-            item.CompradoPorNome = atualizado.CompradoPorNome;
-        }
-        catch (ApiException ex)
-        {
-            item.Comprado = compradoAnterior;
-            item.EmFalta = faltaAnterior;
-            ErrorMessage = ex.Message;
-        }
-        finally
-        {
+            item.Comprado = !compradoAnterior;
+            item.EmFalta = false;
             OnPropertyChanged(nameof(ProgressoResumo));
-        }
+
+            try
+            {
+                var atualizado = await apiService.AtualizarStatusItemAsync(
+                    _pedidoId,
+                    item.Id,
+                    new AtualizarStatusItemRequest
+                    {
+                        Comprado = item.Comprado,
+                        EmFalta = false
+                    });
+
+                item.Comprado = atualizado.Comprado;
+                item.EmFalta = atualizado.EmFalta;
+                item.CompradoPorNome = atualizado.CompradoPorNome;
+            }
+            catch
+            {
+                item.Comprado = compradoAnterior;
+                item.EmFalta = faltaAnterior;
+                throw;
+            }
+            finally
+            {
+                OnPropertyChanged(nameof(ProgressoResumo));
+            }
+        });
     }
 
     [RelayCommand]
@@ -356,38 +371,41 @@ public sealed partial class MercadoViewModel(
         var compradoAnterior = item.Comprado;
         var faltaAnterior = item.EmFalta;
 
-        item.EmFalta = !faltaAnterior;
-        if (item.EmFalta)
+        await RunSafeAsync(async () =>
         {
-            item.Comprado = false;
-        }
-        OnPropertyChanged(nameof(ProgressoResumo));
-
-        try
-        {
-            var atualizado = await apiService.AtualizarStatusItemAsync(
-                _pedidoId,
-                item.Id,
-                new AtualizarStatusItemRequest
-                {
-                    Comprado = item.Comprado,
-                    EmFalta = item.EmFalta
-                });
-
-            item.Comprado = atualizado.Comprado;
-            item.EmFalta = atualizado.EmFalta;
-            item.CompradoPorNome = atualizado.CompradoPorNome;
-        }
-        catch (ApiException ex)
-        {
-            item.Comprado = compradoAnterior;
-            item.EmFalta = faltaAnterior;
-            ErrorMessage = ex.Message;
-        }
-        finally
-        {
+            item.EmFalta = !faltaAnterior;
+            if (item.EmFalta)
+            {
+                item.Comprado = false;
+            }
             OnPropertyChanged(nameof(ProgressoResumo));
-        }
+
+            try
+            {
+                var atualizado = await apiService.AtualizarStatusItemAsync(
+                    _pedidoId,
+                    item.Id,
+                    new AtualizarStatusItemRequest
+                    {
+                        Comprado = item.Comprado,
+                        EmFalta = item.EmFalta
+                    });
+
+                item.Comprado = atualizado.Comprado;
+                item.EmFalta = atualizado.EmFalta;
+                item.CompradoPorNome = atualizado.CompradoPorNome;
+            }
+            catch
+            {
+                item.Comprado = compradoAnterior;
+                item.EmFalta = faltaAnterior;
+                throw;
+            }
+            finally
+            {
+                OnPropertyChanged(nameof(ProgressoResumo));
+            }
+        });
     }
 
     [RelayCommand]
@@ -682,6 +700,12 @@ public sealed partial class MercadoViewModel(
 
     private void NotificarEstadoAcoes()
     {
+        var comprandoAgora = EstouComprando;
+        foreach (var item in Itens)
+        {
+            item.ModoCompraAtivo = comprandoAgora;
+        }
+
         OnPropertyChanged(nameof(PedidoAtivo));
         OnPropertyChanged(nameof(EstouComprando));
         OnPropertyChanged(nameof(PodeEntrarNoMercado));
