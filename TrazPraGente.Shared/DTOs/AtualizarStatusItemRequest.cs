@@ -48,4 +48,5 @@ public sealed record PedidoStatusAtualizadoEvent
     public required string AtualizadoPorNome { get; init; }
     public required DateTime AtualizadoEmUtc { get; init; }
     public DateTime? ConcluidoEm { get; init; }
+    public IReadOnlyList<UsuarioResumoDto> CompradoresAtivos { get; init; } = Array.Empty<UsuarioResumoDto>();
 }

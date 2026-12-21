@@ -18,7 +18,7 @@
                 StrokeShape="RoundRectangle 16"
                 Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
                 BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-            <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="10">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="10">
                 <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
                     <Label Text="{Binding Subtitulo}"
                            FontSize="14"
@@ -37,6 +37,18 @@
                        TextColor="{Binding StatusColor}" />
 
                 <Border Grid.Row="1" Grid.ColumnSpan="2"
+                        IsVisible="{Binding TemCompradoresAtivos}"
+                        StrokeShape="RoundRectangle 10"
+                        StrokeThickness="0"
+                        Padding="10,7"
+                        BackgroundColor="{AppThemeBinding Light={StaticResource IconAmberBgLight}, Dark={StaticResource IconAmberBgDark}}">
+                    <Label Text="{Binding CompradoresTexto}"
+                           FontSize="13"
+                           FontAttributes="Bold"
+                           TextColor="{AppThemeBinding Light={StaticResource IconAmberFgLight}, Dark={StaticResource IconAmberFgDark}}" />
+                </Border>
+
+                <Border Grid.Row="2" Grid.ColumnSpan="2"
                         IsVisible="{Binding PodeEntrarNoMercado}"
                         HeightRequest="48"
                         StrokeShape="RoundRectangle 12"
@@ -60,7 +72,7 @@
                     </HorizontalStackLayout>
                 </Border>
 
-                <Border Grid.Row="2" Grid.ColumnSpan="2"
+                <Border Grid.Row="3" Grid.ColumnSpan="2"
                         IsVisible="{Binding TemMotivoRecusa}"
                         StrokeShape="RoundRectangle 10"
                         Stroke="{StaticResource Danger}"
@@ -129,6 +141,12 @@
                                            IsVisible="{Binding TemDetalhe}"
                                            FontSize="14"
                                            TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+
+                                    <Label Text="{Binding CompradoPorTexto}"
+                                           IsVisible="{Binding MostrarCompradoPor}"
+                                           FontSize="12"
+                                           FontAttributes="Bold"
+                                           TextColor="{StaticResource Primary}" />
 
                                     <Label Text="Em falta no mercado"
                                            IsVisible="{Binding EmFalta}"

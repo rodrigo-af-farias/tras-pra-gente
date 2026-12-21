@@ -35,10 +35,9 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
 
 4. **`MercadoPage` — Check-list ao vivo (`Views/MercadoPage.xaml` + `MercadoViewModel`):**
    - Conecta ao grupo SignalR `pedido:{pedidoId}` para sincronização instantânea entre solicitante e comprador.
-   - Botão **`🛒 Tô indo / No mercado`**: muda status para `NoMercado` (envia SignalR + Push FCM ao solicitante).
-   - Linhas grandes (`MinimumHeightRequest="68"`) para uso com uma mão: **1 toque** risca/desrisca o item (`Comprado`) com atualização otimista + `PATCH /api/pedidos/{pedidoId}/itens/{itemId}`.
-   - Botão discreto **`Não tinha`**: marca `EmFalta = true` (destacando o item em âmbar).
-   - Botão **`Finalizar Compra`**: muda status para `Concluido` (envia SignalR + Push FCM com resumo de comprados/em falta) e retorna.
+   - Botão **`Tô indo / No mercado`**: registra o usuário atual em `PedidoCompradores` (em grupos, outros membros continuam podendo entrar como compradores simultaneamente), exibe `"Fulano está comprando"` / `"Fulano e Ciclano estão comprando"` no cabeçalho e na Home, e envia SignalR + Push FCM.
+   - Linhas grandes (`MinimumHeightRequest="68"`) para uso com uma mão: **1 toque** risca/desrisca o item (`Comprado`, exibindo `"Comprado por Fulano"`) e **Não tinha** marca `EmFalta = true`; ambos enviam SignalR + Push FCM agrupado por pedido (`Tag` no Android). Ao desbloquear o celular (`OnResume`) ou reconectar o SignalR (`Reconnected`), o app recarrega automaticamente o estado atualizado do banco.
+   - Botão **`Finalizar Compra`**: em listas 1-para-1 ou *"Para mim"* conclui o pedido (`Concluido`); em **grupos com itens pendentes**, oferece **"Concluir só minha parte (parcial)"** (tira o usuário da lista de compradores mantendo o pedido ativo + envia Push `compra_parcial`) ou **"Encerrar lista para todos"**.
    - Botão **`Não posso ir`** (exibido apenas para o destinatário em pedidos 1-para-1 ativos): abre prompt opcional de motivo (`MotivoRecusa`, até 240 caracteres), muda status para `Recusado` (envia SignalR + Push FCM `pedido_recusado` ao solicitante), remove das listas ativas e retorna. Em pedidos recusados, exibe o motivo no cabeçalho em modo leitura.
 
 5. **`ContatosPage` ("Contatos e Grupos" — `Views/ContatosPage.xaml` + `ContatosViewModel`) — organizada em 3 abas:**
@@ -74,7 +73,7 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
   - `PedidosController` (`/api/pedidos`): `POST`, `GET recebidos`, `GET enviados`, `GET {id}`, `PATCH {id}/status`, `PATCH {pedidoId}/itens/{itemId}`.
 - **Tempo Real & Push:**
   - Hub SignalR self-hosted: `/hubs/pedidos` (`EntrarNoPedido`, `SairDoPedido`; eventos `ItemAtualizado`, `StatusPedidoAtualizado`, `NovoPedidoRecebido`).
-  - Push FCM (`FcmPushService`): dispara notificações em `novo_pedido`, `no_mercado`, `pedido_concluido` e `pedido_recusado`, limpando tokens expirados automaticamente.
+  - Push FCM (`FcmPushService`): dispara notificações em `novo_pedido`, `no_mercado`, `item_comprado`, `item_em_falta` (agrupadas por `Tag` do pedido no Android), `compra_parcial`, `pedido_concluido`, `pedido_recusado` e `solicitacao_conexao`, limpando tokens expirados automaticamente.
 
 ---
 

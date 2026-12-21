@@ -1,6 +1,9 @@
+using CommunityToolkit.Mvvm.Messaging;
 using TrazPraGente.App.Services;
 
 namespace TrazPraGente.App;
+
+public sealed record AppResumedMessage;
 
 public partial class App : Application
 {
@@ -26,6 +29,13 @@ public partial class App : Application
             _temaAplicado = true;
             MainThread.BeginInvokeOnMainThread(_themeService.AplicarTemaSalvo);
         };
+        window.Resumed += (_, _) => WeakReferenceMessenger.Default.Send(new AppResumedMessage());
         return window;
+    }
+
+    protected override void OnResume()
+    {
+        base.OnResume();
+        WeakReferenceMessenger.Default.Send(new AppResumedMessage());
     }
 }

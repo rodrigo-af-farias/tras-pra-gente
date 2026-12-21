@@ -243,6 +243,9 @@ public sealed class PedidosController(
             return Forbid();
         }
 
+        var finalizouParcialmente = false;
+        var itensPendentes = pedido.Itens.Count(i => !i.Comprado && !i.EmFalta);
+
         if (request.Status == StatusPedido.Recusado)
         {
             if (pedido.DestinatarioId != eu.Id || pedido.SolicitanteId == eu.Id)
@@ -254,15 +257,59 @@ public sealed class PedidosController(
                 ? null
                 : request.MotivoRecusa.Trim();
             pedido.ConcluidoEm = DateTime.UtcNow;
+            pedido.CompradoresAtivos.Clear();
+            pedido.Status = StatusPedido.Recusado;
         }
-
-        pedido.Status = request.Status;
-        if (request.Status == StatusPedido.Concluido)
+        else if (request.Status == StatusPedido.Cancelado)
         {
-            pedido.ConcluidoEm = DateTime.UtcNow;
+            pedido.CompradoresAtivos.Clear();
+            pedido.Status = StatusPedido.Cancelado;
+        }
+        else if (request.Status == StatusPedido.NoMercado)
+        {
+            if (!pedido.CompradoresAtivos.Any(c => c.UsuarioId == eu.Id))
+            {
+                pedido.CompradoresAtivos.Add(new PedidoComprador
+                {
+                    PedidoId = pedido.Id,
+                    UsuarioId = eu.Id,
+                    Usuario = eu,
+                    IniciadoEm = DateTime.UtcNow
+                });
+            }
+
+            pedido.Status = StatusPedido.NoMercado;
+        }
+        else if (request.Status == StatusPedido.Concluido)
+        {
+            if (pedido.GrupoId.HasValue && request.FinalizarParcial && itensPendentes > 0)
+            {
+                var meuRegistro = pedido.CompradoresAtivos.FirstOrDefault(c => c.UsuarioId == eu.Id);
+                if (meuRegistro is not null)
+                {
+                    pedido.CompradoresAtivos.Remove(meuRegistro);
+                }
+
+                pedido.Status = pedido.CompradoresAtivos.Count > 0
+                    ? StatusPedido.NoMercado
+                    : StatusPedido.Aberto;
+                finalizouParcialmente = true;
+            }
+            else
+            {
+                pedido.CompradoresAtivos.Clear();
+                pedido.Status = StatusPedido.Concluido;
+                pedido.ConcluidoEm = DateTime.UtcNow;
+            }
+        }
+        else
+        {
+            pedido.Status = request.Status;
         }
 
         await dbContext.SaveChangesAsync(cancellationToken);
+
+        var compradoresDto = MapCompradoresToDto(pedido);
 
         var eventoStatus = new PedidoStatusAtualizadoEvent
         {
@@ -272,7 +319,8 @@ public sealed class PedidosController(
             AtualizadoPorId = eu.Id,
             AtualizadoPorNome = eu.Nome,
             AtualizadoEmUtc = DateTime.UtcNow,
-            ConcluidoEm = pedido.ConcluidoEm
+            ConcluidoEm = pedido.ConcluidoEm,
+            CompradoresAtivos = compradoresDto
         };
 
         var outrosParticipantesIds = await ObterOutrosParticipantesIdsAsync(pedido, eu.Id, cancellationToken);
@@ -283,7 +331,11 @@ public sealed class PedidosController(
             .Groups(gruposNotificacao)
             .SendAsync(SignalRConstants.ClientEvents.StatusPedidoAtualizado, eventoStatus, cancellationToken);
 
-        if (pedido.Status == StatusPedido.NoMercado)
+        if (finalizouParcialmente)
+        {
+            await fcmPushService.NotificarCompraParcialAsync(pedido, eu, itensPendentes, outrosParticipantesIds, cancellationToken);
+        }
+        else if (request.Status == StatusPedido.NoMercado)
         {
             await fcmPushService.NotificarNoMercadoAsync(pedido, eu, outrosParticipantesIds, cancellationToken);
         }
@@ -315,6 +367,7 @@ public sealed class PedidosController(
         var eu = await currentUser.GetCurrentUsuarioAsync(cancellationToken);
 
         var pedido = await dbContext.Pedidos
+            .Include(p => p.Grupo)
             .Include(p => p.Itens)
                 .ThenInclude(i => i.CompradoPor)
             .FirstOrDefaultAsync(p => p.Id == pedidoId, cancellationToken);
@@ -361,6 +414,12 @@ public sealed class PedidosController(
             .Group(PedidoHub.ObterNomeGrupoPedido(pedido.Id))
             .SendAsync(SignalRConstants.ClientEvents.ItemAtualizado, eventoItem, cancellationToken);
 
+        if (item.Comprado || item.EmFalta)
+        {
+            var outrosParticipantesIds = await ObterOutrosParticipantesIdsAsync(pedido, eu.Id, cancellationToken);
+            await fcmPushService.NotificarItemAtualizadoAsync(pedido, item, eu, outrosParticipantesIds, cancellationToken);
+        }
+
         return Ok(MapItemToDto(item));
     }
 
@@ -368,6 +427,8 @@ public sealed class PedidosController(
         .Include(p => p.Solicitante)
         .Include(p => p.Destinatario)
         .Include(p => p.Grupo)
+        .Include(p => p.CompradoresAtivos)
+            .ThenInclude(c => c.Usuario)
         .Include(p => p.Itens)
             .ThenInclude(i => i.CompradoPor);
 
@@ -435,8 +496,20 @@ public sealed class PedidosController(
         MotivoRecusa = pedido.MotivoRecusa,
         CriadoEm = pedido.CriadoEm,
         ConcluidoEm = pedido.ConcluidoEm,
+        CompradoresAtivos = MapCompradoresToDto(pedido),
         Itens = pedido.Itens.Select(MapItemToDto).ToList()
     };
+
+    private static IReadOnlyList<UsuarioResumoDto> MapCompradoresToDto(Pedido pedido)
+        => pedido.CompradoresAtivos
+            .OrderBy(c => c.IniciadoEm)
+            .Select(c => new UsuarioResumoDto
+            {
+                Id = c.Usuario.Id,
+                Nome = c.Usuario.Nome,
+                CodigoContato = c.Usuario.CodigoContato
+            })
+            .ToList();
 
     private static PedidoItemDto MapItemToDto(PedidoItem item) => new()
     {

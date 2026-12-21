@@ -22,6 +22,8 @@ public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
     public int TotalItens => Pedido.Itens.Count;
     public int ItensComprados => Pedido.Itens.Count(i => i.Comprado);
     public string ProgressoTexto => $"{ItensComprados}/{TotalItens} itens";
+    public string CompradoresTexto => HomeViewModel.FormatarCompradores(Pedido.CompradoresAtivos);
+    public bool TemCompradoresAtivos => !string.IsNullOrWhiteSpace(CompradoresTexto);
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
     public bool IsNoMercado => Pedido.Status == StatusPedido.NoMercado;
     public Color StatusBadgeBackground => IsNoMercado
@@ -83,6 +85,27 @@ public sealed partial class HomeViewModel(
 
     public ObservableCollection<PedidoCardItem> Pedidos { get; } = new();
 
+    internal static string FormatarCompradores(IReadOnlyList<UsuarioResumoDto>? compradores)
+    {
+        if (compradores is null || compradores.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        var nomes = compradores
+            .Select(c => c.Nome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? c.Nome)
+            .Distinct()
+            .ToList();
+
+        return nomes.Count switch
+        {
+            0 => string.Empty,
+            1 => $"{nomes[0]} está comprando",
+            2 => $"{nomes[0]} e {nomes[1]} estão comprando",
+            _ => $"{string.Join(", ", nomes.Take(nomes.Count - 1))} e {nomes[^1]} estão comprando"
+        };
+    }
+
     public void InicializarTempoReal()
     {
         _estaVisivel = true;
@@ -98,10 +121,25 @@ public sealed partial class HomeViewModel(
             RemoverPedidoLocal(msg.PedidoId);
         });
 
+        WeakReferenceMessenger.Default.Unregister<AppResumedMessage>(this);
+        WeakReferenceMessenger.Default.Register<AppResumedMessage>(this, (_, _) =>
+        {
+            if (_estaVisivel)
+            {
+                MainThread.BeginInvokeOnMainThread(async () =>
+                {
+                    await signalRService.ConectarAsync();
+                    await CarregarPedidosAsync();
+                });
+            }
+        });
+
         signalRService.NovoPedidoRecebido -= OnNovoPedidoRecebido;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
+        signalRService.Reconnected -= OnSignalRReconnected;
         signalRService.NovoPedidoRecebido += OnNovoPedidoRecebido;
         signalRService.StatusPedidoAtualizado += OnStatusPedidoAtualizado;
+        signalRService.Reconnected += OnSignalRReconnected;
         _ = signalRService.ConectarAsync();
 
         pendingInviteService.TokenRecebido -= OnConviteLinkRecebido;
@@ -118,9 +156,19 @@ public sealed partial class HomeViewModel(
     public void EncerrarTempoReal()
     {
         _estaVisivel = false;
+        WeakReferenceMessenger.Default.Unregister<AppResumedMessage>(this);
         signalRService.NovoPedidoRecebido -= OnNovoPedidoRecebido;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
+        signalRService.Reconnected -= OnSignalRReconnected;
         pendingInviteService.TokenRecebido -= OnConviteLinkRecebido;
+    }
+
+    private void OnSignalRReconnected()
+    {
+        if (_estaVisivel)
+        {
+            MainThread.BeginInvokeOnMainThread(async () => await CarregarPedidosAsync());
+        }
     }
 
     private void OnConviteLinkRecebido(string _)

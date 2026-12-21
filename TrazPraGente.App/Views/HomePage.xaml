@@ -152,7 +152,7 @@
                                                               CommandParameter="{Binding .}" />
                                     </Border.GestureRecognizers>
 
-                                    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="6" ColumnSpacing="10">
+                                    <Grid RowDefinitions="Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="6" ColumnSpacing="10">
                                         <Label Grid.Row="0" Grid.Column="0"
                                                Text="{Binding TituloExibicao}"
                                                FontSize="18"
@@ -181,6 +181,13 @@
                                                FontAttributes="Bold"
                                                TextColor="{StaticResource Primary}"
                                                VerticalOptions="Center" />
+
+                                        <Label Grid.Row="2" Grid.ColumnSpan="2"
+                                               IsVisible="{Binding TemCompradoresAtivos}"
+                                               Text="{Binding CompradoresTexto}"
+                                               FontSize="12"
+                                               FontAttributes="Bold"
+                                               TextColor="{StaticResource Warning}" />
                                     </Grid>
                                 </Border>
                             </DataTemplate>

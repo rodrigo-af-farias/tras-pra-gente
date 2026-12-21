@@ -9,6 +9,7 @@ public interface ISignalRService : IAsyncDisposable
     event Action<PedidoItemAtualizadoEvent>? ItemAtualizado;
     event Action<PedidoStatusAtualizadoEvent>? StatusPedidoAtualizado;
     event Action<PedidoResponse>? NovoPedidoRecebido;
+    event Action? Reconnected;
 
     bool IsConnected { get; }
 
@@ -29,6 +30,7 @@ public sealed class SignalRService(IFirebaseAuthService authService) : ISignalRS
     public event Action<PedidoItemAtualizadoEvent>? ItemAtualizado;
     public event Action<PedidoStatusAtualizadoEvent>? StatusPedidoAtualizado;
     public event Action<PedidoResponse>? NovoPedidoRecebido;
+    public event Action? Reconnected;
 
     public bool IsConnected => _connection?.State == HubConnectionState.Connected;
 
@@ -70,6 +72,12 @@ public sealed class SignalRService(IFirebaseAuthService authService) : ISignalRS
                 _connection.On<PedidoResponse>(
                     SignalRConstants.ClientEvents.NovoPedidoRecebido,
                     pedido => NovoPedidoRecebido?.Invoke(pedido));
+
+                _connection.Reconnected += _ =>
+                {
+                    Reconnected?.Invoke();
+                    return Task.CompletedTask;
+                };
             }
 
             if (_connection.State == HubConnectionState.Disconnected)

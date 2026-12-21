@@ -179,6 +179,24 @@ namespace TrazPraGente.Api.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("TrazPraGente.Api.Entities.PedidoComprador", b =>
+                {
+                    b.Property<Guid>("PedidoId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<Guid>("UsuarioId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime>("IniciadoEm")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("PedidoId", "UsuarioId");
+
+                    b.HasIndex("UsuarioId");
+
+                    b.ToTable("PedidoCompradores", (string)null);
+                });
+
             modelBuilder.Entity("TrazPraGente.Api.Entities.PedidoItem", b =>
                 {
                     b.Property<Guid>("Id")
@@ -353,6 +371,25 @@ namespace TrazPraGente.Api.Data.Migrations
                     b.Navigation("Solicitante");
                 });
 
+            modelBuilder.Entity("TrazPraGente.Api.Entities.PedidoComprador", b =>
+                {
+                    b.HasOne("TrazPraGente.Api.Entities.Pedido", "Pedido")
+                        .WithMany("CompradoresAtivos")
+                        .HasForeignKey("PedidoId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("TrazPraGente.Api.Entities.Usuario", "Usuario")
+                        .WithMany()
+                        .HasForeignKey("UsuarioId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Pedido");
+
+                    b.Navigation("Usuario");
+                });
+
             modelBuilder.Entity("TrazPraGente.Api.Entities.PedidoItem", b =>
                 {
                     b.HasOne("TrazPraGente.Api.Entities.Usuario", "CompradoPor")
@@ -380,6 +417,8 @@ namespace TrazPraGente.Api.Data.Migrations
 
             modelBuilder.Entity("TrazPraGente.Api.Entities.Pedido", b =>
                 {
+                    b.Navigation("CompradoresAtivos");
+
                     b.Navigation("Itens");
                 });
 

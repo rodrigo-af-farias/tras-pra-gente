@@ -11,6 +11,8 @@ public interface IFcmPushService
     Task NotificarNovoPedidoAsync(Pedido pedido, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarNoMercadoAsync(Pedido pedido, Usuario comprador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoConcluidoAsync(Pedido pedido, Usuario finalizador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
+    Task NotificarCompraParcialAsync(Pedido pedido, Usuario comprador, int itensPendentes, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
+    Task NotificarItemAtualizadoAsync(Pedido pedido, PedidoItem item, Usuario autor, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoRecusadoAsync(Pedido pedido, Usuario destinatario, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarNovaSolicitacaoConexaoAsync(Usuario solicitante, Guid destinatarioId, CancellationToken cancellationToken = default);
     Task<(bool Enviado, string Mensagem)> EnviarPushTesteAsync(Usuario usuario, CancellationToken cancellationToken = default);
@@ -56,12 +58,12 @@ public sealed class FcmPushService(
         IReadOnlyCollection<Guid> destinatariosIds,
         CancellationToken cancellationToken = default)
     {
-        var contexto = !string.IsNullOrWhiteSpace(pedido.Titulo)
-            ? $"\"{pedido.Titulo}\""
-            : "seu pedido";
+        var contexto = !string.IsNullOrWhiteSpace(pedido.Grupo?.Nome)
+            ? pedido.Grupo.Nome
+            : (!string.IsNullOrWhiteSpace(pedido.Titulo) ? $"\"{pedido.Titulo}\"" : "seu pedido");
 
         var titulo = "No mercado agora!";
-        var corpo = $"{comprador.Nome} entrou no mercado para comprar {contexto}.";
+        var corpo = $"{comprador.Nome} está comprando em {contexto}.";
         var dados = new Dictionary<string, string>
         {
             ["tipo"] = "no_mercado",
@@ -90,6 +92,69 @@ public sealed class FcmPushService(
         };
 
         await EnviarParaUsuariosAsync(destinatariosIds, titulo, corpo, dados, cancellationToken);
+    }
+
+    public async Task NotificarCompraParcialAsync(
+        Pedido pedido,
+        Usuario comprador,
+        int itensPendentes,
+        IReadOnlyCollection<Guid> destinatariosIds,
+        CancellationToken cancellationToken = default)
+    {
+        var contexto = !string.IsNullOrWhiteSpace(pedido.Grupo?.Nome)
+            ? pedido.Grupo.Nome
+            : (!string.IsNullOrWhiteSpace(pedido.Titulo) ? pedido.Titulo : "a lista");
+
+        var comprados = pedido.Itens.Count(i => i.Comprado);
+        var unidade = itensPendentes == 1 ? "item pendente" : "itens pendentes";
+
+        var titulo = "Compra parcial concluída";
+        var corpo = $"{comprador.Nome} concluiu sua parte em {contexto} ({comprados}/{pedido.Itens.Count} comprados • {itensPendentes} {unidade}).";
+        var dados = new Dictionary<string, string>
+        {
+            ["tipo"] = "compra_parcial",
+            ["pedidoId"] = pedido.Id.ToString()
+        };
+
+        await EnviarParaUsuariosAsync(destinatariosIds, titulo, corpo, dados, cancellationToken);
+    }
+
+    public async Task NotificarItemAtualizadoAsync(
+        Pedido pedido,
+        PedidoItem item,
+        Usuario autor,
+        IReadOnlyCollection<Guid> destinatariosIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (!item.Comprado && !item.EmFalta)
+        {
+            return;
+        }
+
+        var contexto = !string.IsNullOrWhiteSpace(pedido.Grupo?.Nome)
+            ? pedido.Grupo.Nome
+            : (!string.IsNullOrWhiteSpace(pedido.Titulo) ? pedido.Titulo : "Lista de Compras");
+
+        var comprados = pedido.Itens.Count(i => i.Comprado);
+        var titulo = $"Atualização • {contexto}";
+        var corpo = item.Comprado
+            ? $"{autor.Nome} comprou \"{item.Descricao}\" ({comprados}/{pedido.Itens.Count})."
+            : $"{autor.Nome} marcou \"{item.Descricao}\" como não tinha.";
+
+        var dados = new Dictionary<string, string>
+        {
+            ["tipo"] = item.Comprado ? "item_comprado" : "item_em_falta",
+            ["pedidoId"] = pedido.Id.ToString(),
+            ["itemId"] = item.Id.ToString()
+        };
+
+        await EnviarParaUsuariosAsync(
+            destinatariosIds,
+            titulo,
+            corpo,
+            dados,
+            cancellationToken,
+            androidTag: $"pedido-itens-{pedido.Id:N}");
     }
 
     public async Task NotificarPedidoRecusadoAsync(
@@ -191,7 +256,8 @@ public sealed class FcmPushService(
         string titulo,
         string corpo,
         IReadOnlyDictionary<string, string> dados,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? androidTag = null)
     {
         if (usuariosIds.Count == 0)
         {
@@ -240,7 +306,8 @@ public sealed class FcmPushService(
                     Notification = new AndroidNotification
                     {
                         ChannelId = "trazpragente_default",
-                        Sound = "default"
+                        Sound = "default",
+                        Tag = androidTag
                     }
                 },
                 Apns = new ApnsConfig

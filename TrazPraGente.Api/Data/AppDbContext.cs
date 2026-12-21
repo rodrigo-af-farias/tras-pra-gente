@@ -10,6 +10,7 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
     public DbSet<Grupo> Grupos => Set<Grupo>();
     public DbSet<GrupoMembro> GrupoMembros => Set<GrupoMembro>();
     public DbSet<Pedido> Pedidos => Set<Pedido>();
+    public DbSet<PedidoComprador> PedidoCompradores => Set<PedidoComprador>();
     public DbSet<PedidoItem> PedidoItens => Set<PedidoItem>();
     public DbSet<ConviteLink> ConvitesLink => Set<ConviteLink>();
 
@@ -147,6 +148,25 @@ public sealed class AppDbContext(DbContextOptions<AppDbContext> options) : DbCon
             entity.HasOne(p => p.Grupo)
                 .WithMany(g => g.Pedidos)
                 .HasForeignKey(p => p.GrupoId)
+                .OnDelete(DeleteBehavior.Restrict);
+        });
+
+        modelBuilder.Entity<PedidoComprador>(entity =>
+        {
+            entity.ToTable("PedidoCompradores");
+            entity.HasKey(pc => new { pc.PedidoId, pc.UsuarioId });
+
+            entity.Property(pc => pc.IniciadoEm).IsRequired();
+            entity.HasIndex(pc => pc.UsuarioId);
+
+            entity.HasOne(pc => pc.Pedido)
+                .WithMany(p => p.CompradoresAtivos)
+                .HasForeignKey(pc => pc.PedidoId)
+                .OnDelete(DeleteBehavior.Cascade);
+
+            entity.HasOne(pc => pc.Usuario)
+                .WithMany()
+                .HasForeignKey(pc => pc.UsuarioId)
                 .OnDelete(DeleteBehavior.Restrict);
         });
 

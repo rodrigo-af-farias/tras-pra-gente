@@ -20,6 +20,7 @@ public sealed record PedidoResponse
     public string? MotivoRecusa { get; init; }
     public required DateTime CriadoEm { get; init; }
     public DateTime? ConcluidoEm { get; init; }
+    public IReadOnlyList<UsuarioResumoDto> CompradoresAtivos { get; init; } = Array.Empty<UsuarioResumoDto>();
     public IReadOnlyList<PedidoItemDto> Itens { get; init; } = Array.Empty<PedidoItemDto>();
 }
 
@@ -32,4 +33,10 @@ public sealed record AtualizarStatusPedidoRequest
 
     [MaxLength(240)]
     public string? MotivoRecusa { get; init; }
+
+    /// <summary>
+    /// Em pedidos de grupo, quando true e Status = Concluido, encerra apenas a participação
+    /// do comprador atual se ainda houver itens pendentes, mantendo o pedido ativo para o grupo.
+    /// </summary>
+    public bool FinalizarParcial { get; init; }
 }

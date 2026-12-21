@@ -17,5 +17,6 @@ public sealed class Pedido
     public Usuario Solicitante { get; set; } = null!;
     public Usuario? Destinatario { get; set; }
     public Grupo? Grupo { get; set; }
+    public ICollection<PedidoComprador> CompradoresAtivos { get; set; } = new List<PedidoComprador>();
     public ICollection<PedidoItem> Itens { get; set; } = new List<PedidoItem>();
 }

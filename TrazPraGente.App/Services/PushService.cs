@@ -58,6 +58,14 @@ public sealed class PushService(IApiService apiService) : IPushService
                         }
                     }
                 };
+#if ANDROID
+                CrossFirebaseCloudMessaging.Current.NotificationReceived += (_, e) =>
+                {
+                    ExibirNotificacaoForegroundAndroid(
+                        e.Notification?.Title ?? "Traz pra Gente",
+                        e.Notification?.Body ?? string.Empty);
+                };
+#endif
             }
 
             await CrossFirebaseCloudMessaging.Current.CheckIfValidAsync();
@@ -87,4 +95,36 @@ public sealed class PushService(IApiService apiService) : IPushService
 #endif
         return null;
     }
+
+#if ANDROID
+    private static void ExibirNotificacaoForegroundAndroid(string titulo, string corpo)
+    {
+        try
+        {
+            var context = Android.App.Application.Context;
+            var manager = context.GetSystemService(Android.Content.Context.NotificationService) as Android.App.NotificationManager;
+            if (manager is null)
+            {
+                return;
+            }
+
+            var builder = OperatingSystem.IsAndroidVersionAtLeast(26)
+                ? new Android.App.Notification.Builder(context, "trazpragente_default")
+                : new Android.App.Notification.Builder(context);
+
+            var notification = builder
+                .SetContentTitle(titulo)
+                .SetContentText(corpo)
+                .SetSmallIcon(context.ApplicationInfo?.Icon ?? Android.Resource.Drawable.IcDialogInfo)
+                .SetAutoCancel(true)
+                .Build();
+
+            manager.Notify(Random.Shared.Next(1000, int.MaxValue), notification);
+        }
+        catch (Exception ex)
+        {
+            Android.Util.Log.Warn("TrazPraGente.Push", $"Falha ao exibir banner foreground: {ex.Message}");
+        }
+    }
+#endif
 }

@@ -22,6 +22,7 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto) : Observable
     [NotifyPropertyChangedFor(nameof(CheckStroke))]
     [NotifyPropertyChangedFor(nameof(CheckBackground))]
     [NotifyPropertyChangedFor(nameof(DescricaoDecorations))]
+    [NotifyPropertyChangedFor(nameof(MostrarCompradoPor))]
     private bool _comprado = dto.Comprado;
 
     [ObservableProperty]
@@ -32,7 +33,14 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto) : Observable
     private bool _emFalta = dto.EmFalta;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarCompradoPor))]
+    [NotifyPropertyChangedFor(nameof(CompradoPorTexto))]
     private string? _compradoPorNome = dto.CompradoPorNome;
+
+    public bool MostrarCompradoPor => Comprado && !string.IsNullOrWhiteSpace(CompradoPorNome);
+    public string CompradoPorTexto => string.IsNullOrWhiteSpace(CompradoPorNome)
+        ? string.Empty
+        : $"Comprado por {CompradoPorNome.Split(' ', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault() ?? CompradoPorNome}";
 
     public bool Pendente => !Comprado && !EmFalta;
     public double CardOpacity => Comprado ? 0.65 : 1.0;
@@ -87,7 +95,9 @@ public sealed partial class MercadoViewModel(
     private Guid _pedidoId;
     private Guid _solicitanteId;
     private Guid? _destinatarioId;
+    private bool _ehGrupo;
     private bool _apareceu;
+    private IReadOnlyList<UsuarioResumoDto> _compradoresAtivos = Array.Empty<UsuarioResumoDto>();
 
     [ObservableProperty]
     private string _pedidoIdTexto = string.Empty;
@@ -113,7 +123,27 @@ public sealed partial class MercadoViewModel(
     public ObservableCollection<MercadoItemViewModel> Itens { get; } = new();
 
     public bool TemMotivoRecusa => !string.IsNullOrWhiteSpace(MotivoRecusa);
-    public bool PodeEntrarNoMercado => Status == StatusPedido.Aberto;
+    public string CompradoresTexto => HomeViewModel.FormatarCompradores(_compradoresAtivos);
+    public bool TemCompradoresAtivos => !string.IsNullOrWhiteSpace(CompradoresTexto);
+
+    public bool PodeEntrarNoMercado
+    {
+        get
+        {
+            if (!PodeFinalizar)
+            {
+                return false;
+            }
+
+            if (_ehGrupo)
+            {
+                var meuId = sessionService.UsuarioAtual?.Id;
+                return !meuId.HasValue || !_compradoresAtivos.Any(c => c.Id == meuId.Value);
+            }
+
+            return Status == StatusPedido.Aberto;
+        }
+    }
     public bool PodeFinalizar => Status is StatusPedido.Aberto or StatusPedido.NoMercado;
     public bool PodeRecusar => PodeFinalizar
         && _destinatarioId.HasValue
@@ -164,8 +194,19 @@ public sealed partial class MercadoViewModel(
 
         signalRService.ItemAtualizado -= OnItemAtualizado;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
+        signalRService.Reconnected -= OnSignalRReconnected;
         signalRService.ItemAtualizado += OnItemAtualizado;
         signalRService.StatusPedidoAtualizado += OnStatusPedidoAtualizado;
+        signalRService.Reconnected += OnSignalRReconnected;
+
+        WeakReferenceMessenger.Default.Unregister<AppResumedMessage>(this);
+        WeakReferenceMessenger.Default.Register<AppResumedMessage>(this, (_, _) =>
+        {
+            if (_apareceu && _pedidoId != Guid.Empty)
+            {
+                MainThread.BeginInvokeOnMainThread(async () => await RessincronizarAsync());
+            }
+        });
 
         await CarregarPedidoAsync();
 
@@ -181,8 +222,11 @@ public sealed partial class MercadoViewModel(
 
     public async Task EncerrarAsync()
     {
+        _apareceu = false;
+        WeakReferenceMessenger.Default.Unregister<AppResumedMessage>(this);
         signalRService.ItemAtualizado -= OnItemAtualizado;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
+        signalRService.Reconnected -= OnSignalRReconnected;
 
         if (_pedidoId != Guid.Empty)
         {
@@ -210,12 +254,17 @@ public sealed partial class MercadoViewModel(
             var pedido = await apiService.ObterPedidoAsync(_pedidoId);
             _solicitanteId = pedido.SolicitanteId;
             _destinatarioId = pedido.DestinatarioId;
+            _ehGrupo = pedido.GrupoId.HasValue;
+            _compradoresAtivos = pedido.CompradoresAtivos;
             Titulo = string.IsNullOrWhiteSpace(pedido.Titulo) ? "Lista de Compras" : pedido.Titulo;
             Subtitulo = $"Pedido de {pedido.SolicitanteNome}" +
                 (string.IsNullOrWhiteSpace(pedido.GrupoNome) ? string.Empty : $" • {pedido.GrupoNome}");
             MotivoRecusa = pedido.MotivoRecusa;
             Status = pedido.Status;
             OnPropertyChanged(nameof(PodeRecusar));
+            OnPropertyChanged(nameof(PodeEntrarNoMercado));
+            OnPropertyChanged(nameof(CompradoresTexto));
+            OnPropertyChanged(nameof(TemCompradoresAtivos));
 
             Itens.Clear();
             foreach (var item in pedido.Itens)
@@ -323,21 +372,66 @@ public sealed partial class MercadoViewModel(
                 _pedidoId,
                 new AtualizarStatusPedidoRequest { Status = StatusPedido.NoMercado });
 
+            _compradoresAtivos = atualizado.CompradoresAtivos;
             Status = atualizado.Status;
+            OnPropertyChanged(nameof(PodeEntrarNoMercado));
+            OnPropertyChanged(nameof(CompradoresTexto));
+            OnPropertyChanged(nameof(TemCompradoresAtivos));
         });
     }
 
     [RelayCommand]
     private async Task FinalizarCompraAsync()
     {
+        var finalizarParcial = false;
+        var pendentes = Itens.Count(i => i.Pendente);
+
+        if (_ehGrupo && pendentes > 0)
+        {
+            var page = Shell.Current?.CurrentPage;
+            if (page is not null)
+            {
+                const string opcaoParcial = "Concluir só minha parte (parcial)";
+                const string opcaoTotal = "Encerrar lista para todos";
+                var unidade = pendentes == 1 ? "item pendente" : "itens pendentes";
+
+                var escolha = await MainThread.InvokeOnMainThreadAsync(() =>
+                    page.DisplayActionSheetAsync(
+                        $"Ainda há {pendentes} {unidade} na lista",
+                        "Cancelar",
+                        null,
+                        opcaoParcial,
+                        opcaoTotal));
+
+                if (string.IsNullOrWhiteSpace(escolha) || escolha == "Cancelar")
+                {
+                    return;
+                }
+
+                finalizarParcial = escolha == opcaoParcial;
+            }
+        }
+
         await RunSafeAsync(async () =>
         {
             var atualizado = await apiService.AtualizarStatusPedidoAsync(
                 _pedidoId,
-                new AtualizarStatusPedidoRequest { Status = StatusPedido.Concluido });
+                new AtualizarStatusPedidoRequest
+                {
+                    Status = StatusPedido.Concluido,
+                    FinalizarParcial = finalizarParcial
+                });
 
+            _compradoresAtivos = atualizado.CompradoresAtivos;
             Status = atualizado.Status;
-            WeakReferenceMessenger.Default.Send(new PedidoEncerradoMessage(_pedidoId));
+            OnPropertyChanged(nameof(PodeEntrarNoMercado));
+            OnPropertyChanged(nameof(CompradoresTexto));
+            OnPropertyChanged(nameof(TemCompradoresAtivos));
+
+            if (atualizado.Status == StatusPedido.Concluido)
+            {
+                WeakReferenceMessenger.Default.Send(new PedidoEncerradoMessage(_pedidoId));
+            }
 
             await MainThread.InvokeOnMainThreadAsync(async () =>
             {
@@ -424,6 +518,27 @@ public sealed partial class MercadoViewModel(
         });
     }
 
+    private void OnSignalRReconnected()
+    {
+        if (_apareceu && _pedidoId != Guid.Empty)
+        {
+            MainThread.BeginInvokeOnMainThread(async () => await RessincronizarAsync());
+        }
+    }
+
+    private async Task RessincronizarAsync()
+    {
+        try
+        {
+            await signalRService.EntrarNoPedidoAsync(_pedidoId);
+        }
+        catch
+        {
+        }
+
+        await CarregarPedidoAsync();
+    }
+
     private void OnStatusPedidoAtualizado(PedidoStatusAtualizadoEvent evt)
     {
         if (evt.PedidoId != _pedidoId)
@@ -433,11 +548,16 @@ public sealed partial class MercadoViewModel(
 
         MainThread.BeginInvokeOnMainThread(() =>
         {
+            _compradoresAtivos = evt.CompradoresAtivos;
             Status = evt.Status;
             if (!string.IsNullOrWhiteSpace(evt.MotivoRecusa))
             {
                 MotivoRecusa = evt.MotivoRecusa;
             }
+
+            OnPropertyChanged(nameof(PodeEntrarNoMercado));
+            OnPropertyChanged(nameof(CompradoresTexto));
+            OnPropertyChanged(nameof(TemCompradoresAtivos));
         });
     }
 }
