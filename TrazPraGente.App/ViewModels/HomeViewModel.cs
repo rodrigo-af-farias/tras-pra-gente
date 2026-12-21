@@ -36,7 +36,7 @@ public sealed class PedidoCardItem(PedidoResponse pedido, bool ehRecebido)
         : (IsDark ? Color.FromArgb("#FB923C") : Color.FromArgb("#9A3412"));
     public string StatusBadge => Pedido.Status switch
     {
-        StatusPedido.Aberto => "Aberto",
+        StatusPedido.Aberto => "Aguardando",
         StatusPedido.NoMercado => "No mercado",
         StatusPedido.Concluido => "Concluído",
         StatusPedido.Cancelado => "Cancelado",

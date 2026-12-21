@@ -157,6 +157,7 @@
 
                                 <Button Grid.Column="2"
                                         Text="Não tinha"
+                                        IsVisible="{Binding Source={x:Reference ThisPage}, Path=BindingContext.EstouComprando}"
                                         Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.MarcarEmFaltaCommand}"
                                         CommandParameter="{Binding .}"
                                         HeightRequest="44"

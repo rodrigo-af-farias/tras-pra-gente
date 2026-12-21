@@ -424,6 +424,7 @@ public sealed class PedidosController(
 
         var pedido = await dbContext.Pedidos
             .Include(p => p.Grupo)
+            .Include(p => p.CompradoresAtivos)
             .Include(p => p.Itens)
                 .ThenInclude(i => i.CompradoPor)
             .FirstOrDefaultAsync(p => p.Id == pedidoId, cancellationToken);
@@ -439,6 +440,21 @@ public sealed class PedidosController(
             {
                 Title = "Pedido encerrado",
                 Detail = "Não é possível alterar itens de um pedido já concluído, cancelado ou recusado."
+            });
+        }
+
+        var estaComprando = pedido.CompradoresAtivos.Any(c => c.UsuarioId == eu.Id)
+            || (!pedido.GrupoId.HasValue
+                && pedido.Status == StatusPedido.NoMercado
+                && pedido.CompradoresAtivos.Count == 0
+                && pedido.DestinatarioId == eu.Id);
+
+        if (!estaComprando)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Compra não iniciada",
+                Detail = "Toque em \"Tô indo / No mercado\" antes de marcar os itens."
             });
         }
 

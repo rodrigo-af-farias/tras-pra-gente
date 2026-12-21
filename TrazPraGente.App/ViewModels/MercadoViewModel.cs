@@ -301,6 +301,16 @@ public sealed partial class MercadoViewModel(
             return;
         }
 
+        if (!EstouComprando)
+        {
+            if (PodeEntrarNoMercado)
+            {
+                ErrorMessage = "Toque em \"Tô indo / No mercado\" para começar a marcar os itens.";
+            }
+
+            return;
+        }
+
         var compradoAnterior = item.Comprado;
         var faltaAnterior = item.EmFalta;
 
@@ -338,7 +348,7 @@ public sealed partial class MercadoViewModel(
     [RelayCommand]
     private async Task MarcarEmFaltaAsync(MercadoItemViewModel? item)
     {
-        if (item is null || !PedidoAtivo)
+        if (item is null || !EstouComprando)
         {
             return;
         }
