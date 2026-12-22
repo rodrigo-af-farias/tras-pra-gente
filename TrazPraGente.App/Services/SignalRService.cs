@@ -7,6 +7,7 @@ namespace TrazPraGente.App.Services;
 public interface ISignalRService : IAsyncDisposable
 {
     event Action<PedidoItemAtualizadoEvent>? ItemAtualizado;
+    event Action<PedidoItemDto>? ItemAdicionado;
     event Action<PedidoStatusAtualizadoEvent>? StatusPedidoAtualizado;
     event Action<PedidoResponse>? NovoPedidoRecebido;
     event Action? Reconnected;
@@ -28,6 +29,7 @@ public sealed class SignalRService(IFirebaseAuthService authService) : ISignalRS
     private readonly SemaphoreSlim _connectLock = new(1, 1);
 
     public event Action<PedidoItemAtualizadoEvent>? ItemAtualizado;
+    public event Action<PedidoItemDto>? ItemAdicionado;
     public event Action<PedidoStatusAtualizadoEvent>? StatusPedidoAtualizado;
     public event Action<PedidoResponse>? NovoPedidoRecebido;
     public event Action? Reconnected;
@@ -64,6 +66,10 @@ public sealed class SignalRService(IFirebaseAuthService authService) : ISignalRS
                 _connection.On<PedidoItemAtualizadoEvent>(
                     SignalRConstants.ClientEvents.ItemAtualizado,
                     evt => ItemAtualizado?.Invoke(evt));
+
+                _connection.On<PedidoItemDto>(
+                    SignalRConstants.ClientEvents.ItemAdicionado,
+                    item => ItemAdicionado?.Invoke(item));
 
                 _connection.On<PedidoStatusAtualizadoEvent>(
                     SignalRConstants.ClientEvents.StatusPedidoAtualizado,

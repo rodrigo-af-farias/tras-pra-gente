@@ -10,7 +10,7 @@
              BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
 
     <Grid>
-        <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16" RowSpacing="12">
+        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="16" RowSpacing="12">
 
         <!-- Cabeçalho + Botão Tô indo / No mercado -->
         <Border Grid.Row="0"
@@ -96,8 +96,48 @@
                    TextColor="{StaticResource Danger}" />
         </Border>
 
+        <!-- Barra para o criador adicionar novos itens a qualquer momento -->
+        <Border Grid.Row="2"
+                IsVisible="{Binding PodeAdicionarItem}"
+                Padding="10"
+                StrokeShape="RoundRectangle 14"
+                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
+            <Grid ColumnDefinitions="*,86,Auto" ColumnSpacing="8">
+                <Entry Grid.Column="0"
+                       Placeholder="Adicionar item..."
+                       Text="{Binding NovaDescricaoItem}"
+                       ReturnType="Done"
+                       ReturnCommand="{Binding AdicionarItemCommand}"
+                       HeightRequest="46"
+                       FontSize="14"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                <Entry Grid.Column="1"
+                       Placeholder="Qtd"
+                       Text="{Binding NovaQuantidadeItem}"
+                       ReturnType="Done"
+                       ReturnCommand="{Binding AdicionarItemCommand}"
+                       HeightRequest="46"
+                       FontSize="13"
+                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                <Button Grid.Column="2"
+                        Text="+"
+                        Command="{Binding AdicionarItemCommand}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        WidthRequest="48"
+                        HeightRequest="46"
+                        CornerRadius="12"
+                        FontSize="20"
+                        FontAttributes="Bold"
+                        BackgroundColor="{StaticResource Primary}"
+                        TextColor="{StaticResource White}" />
+            </Grid>
+        </Border>
+
         <!-- Check-list gigante para uso com uma mão (1 toque risca item) -->
-        <ScrollView Grid.Row="2">
+        <ScrollView Grid.Row="3">
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Itens}" Spacing="10">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:MercadoItemViewModel">
@@ -176,31 +216,36 @@
             </VerticalStackLayout>
         </ScrollView>
 
-        <!-- Ações de conclusão, abandono, recusa ou cancelamento -->
-        <VerticalStackLayout Grid.Row="3" Spacing="8">
-            <Button Text="Finalizar Compra"
-                    IsVisible="{Binding PodeFinalizar}"
-                    IsEnabled="{Binding IsNotBusy}"
-                    Command="{Binding FinalizarCompraCommand}"
-                    HeightRequest="56"
-                    CornerRadius="16"
-                    FontSize="17"
-                    FontAttributes="Bold"
-                    BackgroundColor="{StaticResource Primary}"
-                    TextColor="{StaticResource White}" />
+        <!-- Ações de conclusão, abandono, recusa ou exclusão -->
+        <VerticalStackLayout Grid.Row="4" Spacing="8">
+            <Grid ColumnDefinitions="*,*"
+                  ColumnSpacing="10"
+                  IsVisible="{Binding PodeFinalizar}">
+                <Button Grid.Column="0"
+                        Text="Finalizar"
+                        IsEnabled="{Binding IsNotBusy}"
+                        Command="{Binding FinalizarCompraCommand}"
+                        HeightRequest="50"
+                        CornerRadius="14"
+                        FontSize="16"
+                        FontAttributes="Bold"
+                        BackgroundColor="{StaticResource Primary}"
+                        TextColor="{StaticResource White}" />
 
-            <Button Text="Abandonar compra"
-                    IsVisible="{Binding PodeAbandonarCompra}"
-                    IsEnabled="{Binding IsNotBusy}"
-                    Command="{Binding AbandonarCompraCommand}"
-                    HeightRequest="48"
-                    CornerRadius="14"
-                    FontSize="15"
-                    FontAttributes="Bold"
-                    BackgroundColor="Transparent"
-                    BorderColor="{StaticResource Warning}"
-                    BorderWidth="1"
-                    TextColor="{StaticResource Warning}" />
+                <Button Grid.Column="1"
+                        Text="Abandonar"
+                        IsVisible="{Binding PodeAbandonarCompra}"
+                        IsEnabled="{Binding IsNotBusy}"
+                        Command="{Binding AbandonarCompraCommand}"
+                        HeightRequest="50"
+                        CornerRadius="14"
+                        FontSize="15"
+                        FontAttributes="Bold"
+                        BackgroundColor="Transparent"
+                        BorderColor="{StaticResource Warning}"
+                        BorderWidth="1"
+                        TextColor="{StaticResource Warning}" />
+            </Grid>
 
             <Button Text="Não posso ir"
                     IsVisible="{Binding PodeRecusar}"
@@ -215,18 +260,29 @@
                     BorderWidth="1"
                     TextColor="{StaticResource Danger}" />
 
-            <Button Text="Cancelar pedido"
-                    IsVisible="{Binding PodeCancelarPedido}"
-                    IsEnabled="{Binding IsNotBusy}"
-                    Command="{Binding CancelarPedidoCommand}"
+            <Border IsVisible="{Binding PodeCancelarPedido}"
                     HeightRequest="48"
-                    CornerRadius="14"
-                    FontSize="15"
-                    FontAttributes="Bold"
-                    BackgroundColor="Transparent"
-                    BorderColor="{StaticResource Danger}"
-                    BorderWidth="1"
-                    TextColor="{StaticResource Danger}" />
+                    StrokeShape="RoundRectangle 14"
+                    StrokeThickness="1"
+                    Stroke="{StaticResource Danger}"
+                    BackgroundColor="Transparent">
+                <Border.GestureRecognizers>
+                    <TapGestureRecognizer Command="{Binding CancelarPedidoCommand}" />
+                </Border.GestureRecognizers>
+                <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
+                    <Path Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                          Fill="{StaticResource DangerBrush}"
+                          Aspect="Uniform"
+                          WidthRequest="18"
+                          HeightRequest="18"
+                          VerticalOptions="Center" />
+                    <Label Text="Excluir"
+                           FontSize="15"
+                           FontAttributes="Bold"
+                           VerticalOptions="Center"
+                           TextColor="{StaticResource Danger}" />
+                </HorizontalStackLayout>
+            </Border>
         </VerticalStackLayout>
         </Grid>
 

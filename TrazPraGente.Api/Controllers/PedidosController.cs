@@ -408,6 +408,71 @@ public sealed class PedidosController(
     }
 
     /// <summary>
+    /// Adiciona um novo item a um pedido ativo (permitido apenas para o criador do pedido).
+    /// </summary>
+    [HttpPost("{pedidoId:guid}/itens")]
+    [ProducesResponseType<PedidoItemDto>(StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<ActionResult<PedidoItemDto>> AdicionarItem(
+        Guid pedidoId,
+        [FromBody] CriarPedidoItemRequest request,
+        CancellationToken cancellationToken)
+    {
+        var eu = await currentUser.GetCurrentUsuarioAsync(cancellationToken);
+
+        var pedido = await dbContext.Pedidos
+            .Include(p => p.Grupo)
+            .Include(p => p.Itens)
+            .FirstOrDefaultAsync(p => p.Id == pedidoId, cancellationToken);
+
+        if (pedido is null)
+        {
+            return NotFound();
+        }
+
+        if (pedido.SolicitanteId != eu.Id)
+        {
+            return Forbid();
+        }
+
+        if (pedido.Status is StatusPedido.Concluido or StatusPedido.Cancelado or StatusPedido.Recusado)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Pedido encerrado",
+                Detail = "Não é possível adicionar itens a um pedido já concluído, cancelado ou recusado."
+            });
+        }
+
+        var novoItem = new PedidoItem
+        {
+            Id = Guid.NewGuid(),
+            PedidoId = pedido.Id,
+            Descricao = request.Descricao.Trim(),
+            Quantidade = string.IsNullOrWhiteSpace(request.Quantidade) ? null : request.Quantidade.Trim(),
+            Observacao = string.IsNullOrWhiteSpace(request.Observacao) ? null : request.Observacao.Trim(),
+            Comprado = false,
+            EmFalta = false
+        };
+
+        dbContext.PedidoItens.Add(novoItem);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        var dto = MapItemToDto(novoItem);
+
+        await pedidoHubContext.Clients
+            .Group(PedidoHub.ObterNomeGrupoPedido(pedido.Id))
+            .SendAsync(SignalRConstants.ClientEvents.ItemAdicionado, dto, cancellationToken);
+
+        var outrosParticipantesIds = await ObterOutrosParticipantesIdsAsync(pedido, eu.Id, cancellationToken);
+        await fcmPushService.NotificarNovoItemAdicionadoAsync(pedido, novoItem, eu, outrosParticipantesIds, cancellationToken);
+
+        return CreatedAtAction(nameof(ObterPorId), new { id = pedido.Id }, dto);
+    }
+
+    /// <summary>
     /// Atualiza o estado de um item no check-list do mercado (Comprado ou EmFalta).
     /// </summary>
     [HttpPatch("{pedidoId:guid}/itens/{itemId:guid}")]

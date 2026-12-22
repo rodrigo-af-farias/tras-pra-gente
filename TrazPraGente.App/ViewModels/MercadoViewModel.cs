@@ -120,6 +120,12 @@ public sealed partial class MercadoViewModel(
     private string? _motivoRecusa;
 
     [ObservableProperty]
+    private string _novaDescricaoItem = string.Empty;
+
+    [ObservableProperty]
+    private string _novaQuantidadeItem = string.Empty;
+
+    [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(PedidoAtivo))]
     [NotifyPropertyChangedFor(nameof(EstouComprando))]
     [NotifyPropertyChangedFor(nameof(PodeEntrarNoMercado))]
@@ -127,6 +133,7 @@ public sealed partial class MercadoViewModel(
     [NotifyPropertyChangedFor(nameof(PodeAbandonarCompra))]
     [NotifyPropertyChangedFor(nameof(PodeRecusar))]
     [NotifyPropertyChangedFor(nameof(PodeCancelarPedido))]
+    [NotifyPropertyChangedFor(nameof(PodeAdicionarItem))]
     [NotifyPropertyChangedFor(nameof(StatusTexto))]
     [NotifyPropertyChangedFor(nameof(StatusColor))]
     private StatusPedido _status = StatusPedido.Aberto;
@@ -171,6 +178,7 @@ public sealed partial class MercadoViewModel(
     public bool PodeCancelarPedido => PedidoAtivo
         && sessionService.UsuarioAtual is { } usuario
         && _solicitanteId == usuario.Id;
+    public bool PodeAdicionarItem => PodeCancelarPedido;
     public bool PodeRecusar => PedidoAtivo
         && !EstouComprando
         && _destinatarioId.HasValue
@@ -220,9 +228,11 @@ public sealed partial class MercadoViewModel(
         }
 
         signalRService.ItemAtualizado -= OnItemAtualizado;
+        signalRService.ItemAdicionado -= OnItemAdicionado;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
         signalRService.Reconnected -= OnSignalRReconnected;
         signalRService.ItemAtualizado += OnItemAtualizado;
+        signalRService.ItemAdicionado += OnItemAdicionado;
         signalRService.StatusPedidoAtualizado += OnStatusPedidoAtualizado;
         signalRService.Reconnected += OnSignalRReconnected;
 
@@ -252,6 +262,7 @@ public sealed partial class MercadoViewModel(
         _apareceu = false;
         WeakReferenceMessenger.Default.Unregister<AppResumedMessage>(this);
         signalRService.ItemAtualizado -= OnItemAtualizado;
+        signalRService.ItemAdicionado -= OnItemAdicionado;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
         signalRService.Reconnected -= OnSignalRReconnected;
 
@@ -302,6 +313,48 @@ public sealed partial class MercadoViewModel(
             }
 
             OnPropertyChanged(nameof(ProgressoResumo));
+        });
+    }
+
+    [RelayCommand]
+    private async Task AdicionarItemAsync()
+    {
+        if (!PodeAdicionarItem)
+        {
+            return;
+        }
+
+        var descricao = (NovaDescricaoItem ?? string.Empty).Trim();
+        if (string.IsNullOrWhiteSpace(descricao))
+        {
+            ErrorMessage = "Informe o nome do item para adicionar.";
+            return;
+        }
+
+        await RunSafeAsync(async () =>
+        {
+            var criado = await apiService.AdicionarItemPedidoAsync(
+                _pedidoId,
+                new CriarPedidoItemRequest
+                {
+                    Descricao = descricao,
+                    Quantidade = string.IsNullOrWhiteSpace(NovaQuantidadeItem) ? null : NovaQuantidadeItem.Trim()
+                });
+
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                if (!Itens.Any(i => i.Id == criado.Id))
+                {
+                    Itens.Add(new MercadoItemViewModel(criado, _ehGrupo)
+                    {
+                        ModoCompraAtivo = EstouComprando
+                    });
+                }
+
+                NovaDescricaoItem = string.Empty;
+                NovaQuantidadeItem = string.Empty;
+                OnPropertyChanged(nameof(ProgressoResumo));
+            });
         });
     }
 
@@ -489,9 +542,9 @@ public sealed partial class MercadoViewModel(
         {
             var confirmar = await MainThread.InvokeOnMainThreadAsync(() =>
                 page.DisplayAlertAsync(
-                    "Cancelar pedido",
-                    "Deseja cancelar este pedido? Ele será encerrado e removido das listas ativas.",
-                    "Cancelar pedido",
+                    "Excluir pedido",
+                    "Deseja excluir este pedido? Ele será encerrado e removido das listas ativas.",
+                    "Excluir",
                     "Voltar"));
 
             if (!confirmar)
@@ -657,6 +710,28 @@ public sealed partial class MercadoViewModel(
         });
     }
 
+    private void OnItemAdicionado(PedidoItemDto dto)
+    {
+        if (dto.PedidoId != _pedidoId)
+        {
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            if (Itens.Any(i => i.Id == dto.Id))
+            {
+                return;
+            }
+
+            Itens.Add(new MercadoItemViewModel(dto, _ehGrupo)
+            {
+                ModoCompraAtivo = EstouComprando
+            });
+            OnPropertyChanged(nameof(ProgressoResumo));
+        });
+    }
+
     private void OnSignalRReconnected()
     {
         if (_apareceu && _pedidoId != Guid.Empty)
@@ -713,6 +788,7 @@ public sealed partial class MercadoViewModel(
         OnPropertyChanged(nameof(PodeAbandonarCompra));
         OnPropertyChanged(nameof(PodeRecusar));
         OnPropertyChanged(nameof(PodeCancelarPedido));
+        OnPropertyChanged(nameof(PodeAdicionarItem));
         OnPropertyChanged(nameof(CompradoresTexto));
         OnPropertyChanged(nameof(TemCompradoresAtivos));
     }

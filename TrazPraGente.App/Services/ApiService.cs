@@ -38,6 +38,7 @@ public interface IApiService
     Task<PedidoResponse> ObterPedidoAsync(Guid pedidoId, CancellationToken cancellationToken = default);
     Task<PedidoResponse> CriarPedidoAsync(CriarPedidoRequest request, CancellationToken cancellationToken = default);
     Task<PedidoResponse> AtualizarStatusPedidoAsync(Guid pedidoId, AtualizarStatusPedidoRequest request, CancellationToken cancellationToken = default);
+    Task<PedidoItemDto> AdicionarItemPedidoAsync(Guid pedidoId, CriarPedidoItemRequest request, CancellationToken cancellationToken = default);
     Task<PedidoItemDto> AtualizarStatusItemAsync(Guid pedidoId, Guid itemId, AtualizarStatusItemRequest request, CancellationToken cancellationToken = default);
 }
 
@@ -129,6 +130,9 @@ public sealed class ApiService(HttpClient httpClient) : IApiService
 
     public Task<PedidoResponse> AtualizarStatusPedidoAsync(Guid pedidoId, AtualizarStatusPedidoRequest request, CancellationToken cancellationToken = default)
         => SendAndReadAsync<PedidoResponse>(() => httpClient.PatchAsJsonAsync($"api/pedidos/{pedidoId}/status", request, JsonOptions, cancellationToken), cancellationToken);
+
+    public Task<PedidoItemDto> AdicionarItemPedidoAsync(Guid pedidoId, CriarPedidoItemRequest request, CancellationToken cancellationToken = default)
+        => SendAndReadAsync<PedidoItemDto>(() => httpClient.PostAsJsonAsync($"api/pedidos/{pedidoId}/itens", request, JsonOptions, cancellationToken), cancellationToken);
 
     public Task<PedidoItemDto> AtualizarStatusItemAsync(Guid pedidoId, Guid itemId, AtualizarStatusItemRequest request, CancellationToken cancellationToken = default)
         => SendAndReadAsync<PedidoItemDto>(() => httpClient.PatchAsJsonAsync($"api/pedidos/{pedidoId}/itens/{itemId}", request, JsonOptions, cancellationToken), cancellationToken);

@@ -13,6 +13,7 @@ public interface IFcmPushService
     Task NotificarPedidoConcluidoAsync(Pedido pedido, Usuario finalizador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarCompraParcialAsync(Pedido pedido, Usuario comprador, int itensPendentes, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarItemAtualizadoAsync(Pedido pedido, PedidoItem item, Usuario autor, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
+    Task NotificarNovoItemAdicionadoAsync(Pedido pedido, PedidoItem item, Usuario criador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoRecusadoAsync(Pedido pedido, Usuario destinatario, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoCanceladoAsync(Pedido pedido, Usuario criador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarCompraAbandonadaAsync(Pedido pedido, Usuario comprador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
@@ -169,6 +170,30 @@ public sealed class FcmPushService(
             dados,
             cancellationToken,
             androidTag: $"pedido-itens-{pedido.Id:N}");
+    }
+
+    public async Task NotificarNovoItemAdicionadoAsync(
+        Pedido pedido,
+        PedidoItem item,
+        Usuario criador,
+        IReadOnlyCollection<Guid> destinatariosIds,
+        CancellationToken cancellationToken = default)
+    {
+        var contexto = !string.IsNullOrWhiteSpace(pedido.Grupo?.Nome)
+            ? pedido.Grupo.Nome
+            : (!string.IsNullOrWhiteSpace(pedido.Titulo) ? pedido.Titulo : "Lista de Compras");
+
+        var qtd = string.IsNullOrWhiteSpace(item.Quantidade) ? string.Empty : $" ({item.Quantidade})";
+        var titulo = $"Novo item • {contexto}";
+        var corpo = $"{criador.Nome} adicionou \"{item.Descricao}\"{qtd} à lista.";
+        var dados = new Dictionary<string, string>
+        {
+            ["tipo"] = "item_adicionado",
+            ["pedidoId"] = pedido.Id.ToString(),
+            ["itemId"] = item.Id.ToString()
+        };
+
+        await EnviarParaUsuariosAsync(destinatariosIds, titulo, corpo, dados, cancellationToken);
     }
 
     public async Task NotificarPedidoRecusadoAsync(
