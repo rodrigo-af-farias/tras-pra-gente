@@ -128,6 +128,22 @@ public sealed partial class PerfilViewModel(
     [RelayCommand]
     private async Task SairAsync()
     {
+        var page = Shell.Current?.CurrentPage;
+        if (page is not null)
+        {
+            var confirmar = await MainThread.InvokeOnMainThreadAsync(() =>
+                page.DisplayAlertAsync(
+                    "Sair da conta",
+                    "Deseja encerrar sua sessão neste dispositivo?",
+                    "Sair",
+                    "Cancelar"));
+
+            if (!confirmar)
+            {
+                return;
+            }
+        }
+
         await RunSafeAsync(async () =>
         {
             await signalRService.DesconectarAsync();

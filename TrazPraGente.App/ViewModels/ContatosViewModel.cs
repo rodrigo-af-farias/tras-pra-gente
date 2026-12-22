@@ -166,7 +166,7 @@ public sealed partial class ContatosViewModel(
         await RunSafeAsync(async () =>
         {
             await apiService.RevogarConvitesLinkAsync();
-            MensagemSucesso = "Todos os seus links de convite pendentes foram revogados.";
+            MensagemSucesso = "Todos os seus links de convite ativos foram cancelados.";
         });
     }
 

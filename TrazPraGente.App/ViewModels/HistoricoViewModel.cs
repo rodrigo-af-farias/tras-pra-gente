@@ -30,7 +30,9 @@ public sealed class HistoricoPedidoItem(PedidoResponse pedido)
     public bool IsRecusado => Pedido.Status == StatusPedido.Recusado;
     public bool FinalizadoIncompleto => Pedido.Status == StatusPedido.Concluido
         && Pedido.Itens.Any(i => !i.Comprado && !i.EmFalta);
-    public Color StatusColor => IsRecusado ? Color.FromArgb("#EF4444") : Color.FromArgb("#16A34A");
+    public Color StatusColor => IsRecusado
+        ? (Application.Current?.RequestedTheme == AppTheme.Dark ? Color.FromArgb("#E06C75") : Color.FromArgb("#9E2A2B"))
+        : Color.FromArgb("#16A34A");
     public string? MotivoRecusa => Pedido.MotivoRecusa;
     public bool TemMotivoRecusa => !string.IsNullOrWhiteSpace(MotivoRecusa);
 

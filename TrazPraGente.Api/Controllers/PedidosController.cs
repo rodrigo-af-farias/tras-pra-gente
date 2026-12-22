@@ -312,6 +312,15 @@ public sealed class PedidosController(
         }
         else if (request.Status == StatusPedido.Concluido)
         {
+            if (!pedido.Itens.Any(i => i.Comprado || i.EmFalta))
+            {
+                return BadRequest(new ProblemDetails
+                {
+                    Title = "Nenhum item marcado",
+                    Detail = "Marque pelo menos um item como comprado ou em falta antes de finalizar."
+                });
+            }
+
             if (pedido.GrupoId.HasValue && request.FinalizarParcial && itensPendentes > 0)
             {
                 var meuRegistro = pedido.CompradoresAtivos.FirstOrDefault(c => c.UsuarioId == eu.Id);
@@ -515,6 +524,15 @@ public sealed class PedidosController(
         if (item is null)
         {
             return NotFound();
+        }
+
+        if (pedido.GrupoId.HasValue && item.Comprado)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Item já comprado",
+                Detail = "Não é possível remover um item que já foi comprado em um pedido de grupo."
+            });
         }
 
         var descricaoRemovida = item.Descricao;

@@ -108,10 +108,9 @@
                                                     Padding="12,0"
                                                     CornerRadius="10"
                                                     FontSize="12"
-                                                    BackgroundColor="Transparent"
-                                                    BorderColor="{StaticResource Danger}"
-                                                    BorderWidth="1"
-                                                    TextColor="{StaticResource Danger}" />
+                                                    FontAttributes="Bold"
+                                                    BackgroundColor="{AppThemeBinding Light={StaticResource DestructiveBgLight}, Dark={StaticResource DestructiveBgDark}}"
+                                                    TextColor="{StaticResource White}" />
                                         </Grid>
                                     </Border>
                                 </DataTemplate>
@@ -182,10 +181,8 @@
                         CornerRadius="14"
                         FontSize="15"
                         FontAttributes="Bold"
-                        BackgroundColor="Transparent"
-                        BorderColor="{StaticResource Danger}"
-                        BorderWidth="1"
-                        TextColor="{StaticResource Danger}" />
+                        BackgroundColor="{AppThemeBinding Light={StaticResource DestructiveBgLight}, Dark={StaticResource DestructiveBgDark}}"
+                        TextColor="{StaticResource White}" />
 
                 <Button Text="Sair do Grupo"
                         IsVisible="{Binding NaoEhCriador}"
@@ -195,10 +192,8 @@
                         CornerRadius="14"
                         FontSize="15"
                         FontAttributes="Bold"
-                        BackgroundColor="Transparent"
-                        BorderColor="{StaticResource Danger}"
-                        BorderWidth="1"
-                        TextColor="{StaticResource Danger}" />
+                        BackgroundColor="{AppThemeBinding Light={StaticResource DestructiveBgLight}, Dark={StaticResource DestructiveBgDark}}"
+                        TextColor="{StaticResource White}" />
             </VerticalStackLayout>
         </Grid>
 

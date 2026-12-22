@@ -18,7 +18,11 @@
     <Color x:Key="Success">#16A34A</Color>
     <Color x:Key="WhatsAppGreen">#1E7E45</Color>
     <Color x:Key="Warning">#D97706</Color>
-    <Color x:Key="Danger">#EF4444</Color>
+    <Color x:Key="Danger">#9E2A2B</Color>
+    <Color x:Key="DangerLight">#9E2A2B</Color>
+    <Color x:Key="DangerDark">#E06C75</Color>
+    <Color x:Key="DestructiveBgLight">#71717A</Color>
+    <Color x:Key="DestructiveBgDark">#52525B</Color>
     <Color x:Key="ActionSecondaryLight">#27272A</Color>
     <Color x:Key="ActionSecondaryDark">#3F3F46</Color>
 

@@ -53,7 +53,7 @@
                         HeightRequest="48"
                         StrokeShape="RoundRectangle 12"
                         StrokeThickness="0"
-                        BackgroundColor="{AppThemeBinding Light={StaticResource ActionSecondaryLight}, Dark={StaticResource ActionSecondaryDark}}">
+                        BackgroundColor="{StaticResource Primary}">
                     <Border.GestureRecognizers>
                         <TapGestureRecognizer Command="{Binding EstouNoMercadoCommand}" />
                     </Border.GestureRecognizers>
@@ -203,19 +203,18 @@
                                             BorderWidth="1"
                                             TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
 
-                                    <Border IsVisible="{Binding PodeRemover}"
+                                    <Border IsVisible="{Binding MostrarBotaoRemover}"
                                             WidthRequest="44"
                                             HeightRequest="44"
                                             StrokeShape="RoundRectangle 10"
-                                            StrokeThickness="1"
-                                            Stroke="{StaticResource Danger}"
-                                            BackgroundColor="Transparent">
+                                            StrokeThickness="0"
+                                            BackgroundColor="{AppThemeBinding Light={StaticResource DestructiveBgLight}, Dark={StaticResource DestructiveBgDark}}">
                                         <Border.GestureRecognizers>
                                             <TapGestureRecognizer Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RemoverItemCommand}"
                                                                   CommandParameter="{Binding .}" />
                                         </Border.GestureRecognizers>
                                         <Path Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
-                                              Fill="{StaticResource DangerBrush}"
+                                              Fill="{StaticResource WhiteBrush}"
                                               Aspect="Uniform"
                                               WidthRequest="18"
                                               HeightRequest="18"
@@ -237,7 +236,8 @@
                   IsVisible="{Binding PodeFinalizar}">
                 <Button Grid.Column="0"
                         Text="Finalizar"
-                        IsEnabled="{Binding IsNotBusy}"
+                        IsEnabled="{Binding PodeClicarFinalizar}"
+                        Opacity="{Binding FinalizarOpacity}"
                         Command="{Binding FinalizarCompraCommand}"
                         HeightRequest="50"
                         CornerRadius="14"
@@ -269,23 +269,20 @@
                     CornerRadius="14"
                     FontSize="15"
                     FontAttributes="Bold"
-                    BackgroundColor="Transparent"
-                    BorderColor="{StaticResource Danger}"
-                    BorderWidth="1"
-                    TextColor="{StaticResource Danger}" />
+                    BackgroundColor="{AppThemeBinding Light={StaticResource DestructiveBgLight}, Dark={StaticResource DestructiveBgDark}}"
+                    TextColor="{StaticResource White}" />
 
             <Border IsVisible="{Binding PodeCancelarPedido}"
                     HeightRequest="48"
                     StrokeShape="RoundRectangle 14"
-                    StrokeThickness="1"
-                    Stroke="{StaticResource Danger}"
-                    BackgroundColor="Transparent">
+                    StrokeThickness="0"
+                    BackgroundColor="{AppThemeBinding Light={StaticResource DestructiveBgLight}, Dark={StaticResource DestructiveBgDark}}">
                 <Border.GestureRecognizers>
                     <TapGestureRecognizer Command="{Binding CancelarPedidoCommand}" />
                 </Border.GestureRecognizers>
                 <HorizontalStackLayout Spacing="8" HorizontalOptions="Center" VerticalOptions="Center">
                     <Path Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
-                          Fill="{StaticResource DangerBrush}"
+                          Fill="{StaticResource WhiteBrush}"
                           Aspect="Uniform"
                           WidthRequest="18"
                           HeightRequest="18"
@@ -294,7 +291,7 @@
                            FontSize="15"
                            FontAttributes="Bold"
                            VerticalOptions="Center"
-                           TextColor="{StaticResource Danger}" />
+                           TextColor="{StaticResource White}" />
                 </HorizontalStackLayout>
             </Border>
         </VerticalStackLayout>

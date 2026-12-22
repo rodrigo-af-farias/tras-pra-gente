@@ -24,6 +24,7 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto, bool ehGrupo
     [NotifyPropertyChangedFor(nameof(DescricaoDecorations))]
     [NotifyPropertyChangedFor(nameof(MostrarCompradoPor))]
     [NotifyPropertyChangedFor(nameof(MostrarCheckbox))]
+    [NotifyPropertyChangedFor(nameof(MostrarBotaoRemover))]
     private bool _comprado = dto.Comprado;
 
     [ObservableProperty]
@@ -31,9 +32,11 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto, bool ehGrupo
     private bool _modoCompraAtivo;
 
     [ObservableProperty]
+    [NotifyPropertyChangedFor(nameof(MostrarBotaoRemover))]
     private bool _podeRemover;
 
     public bool MostrarCheckbox => ModoCompraAtivo || Comprado;
+    public bool MostrarBotaoRemover => PodeRemover && !(ehGrupo && Comprado);
 
     [ObservableProperty]
     [NotifyPropertyChangedFor(nameof(Pendente))]
@@ -177,6 +180,9 @@ public sealed partial class MercadoViewModel(
 
     public bool PodeEntrarNoMercado => PedidoAtivo && SouParticipanteComprador && !EstouComprando;
     public bool PodeFinalizar => PedidoAtivo && EstouComprando;
+    public bool TemItemMarcado => Itens.Any(i => i.Comprado || i.EmFalta);
+    public bool PodeClicarFinalizar => PodeFinalizar && TemItemMarcado;
+    public double FinalizarOpacity => TemItemMarcado ? 1.0 : 0.45;
     public bool PodeAbandonarCompra => PedidoAtivo && EstouComprando;
     public bool PodeCancelarPedido => PedidoAtivo
         && sessionService.UsuarioAtual is { } usuario
@@ -191,7 +197,9 @@ public sealed partial class MercadoViewModel(
 
     public Color StatusColor => Status switch
     {
-        StatusPedido.Recusado or StatusPedido.Cancelado => Color.FromArgb("#EF4444"),
+        StatusPedido.Recusado or StatusPedido.Cancelado => Application.Current?.RequestedTheme == AppTheme.Dark
+            ? Color.FromArgb("#E06C75")
+            : Color.FromArgb("#9E2A2B"),
         StatusPedido.NoMercado => Color.FromArgb("#F59E0B"),
         StatusPedido.Concluido => Color.FromArgb("#16A34A"),
         _ => Color.FromArgb("#C2591A")
@@ -370,7 +378,7 @@ public sealed partial class MercadoViewModel(
     [RelayCommand]
     private async Task RemoverItemAsync(MercadoItemViewModel? item)
     {
-        if (item is null || !PodeAdicionarItem)
+        if (item is null || !item.MostrarBotaoRemover)
         {
             return;
         }
@@ -458,6 +466,7 @@ public sealed partial class MercadoViewModel(
             finally
             {
                 OnPropertyChanged(nameof(ProgressoResumo));
+                NotificarEstadoFinalizar();
             }
         });
     }
@@ -506,6 +515,7 @@ public sealed partial class MercadoViewModel(
             finally
             {
                 OnPropertyChanged(nameof(ProgressoResumo));
+                NotificarEstadoFinalizar();
             }
         });
     }
@@ -626,34 +636,12 @@ public sealed partial class MercadoViewModel(
     [RelayCommand]
     private async Task FinalizarCompraAsync()
     {
-        var finalizarParcial = false;
-        var pendentes = Itens.Count(i => i.Pendente);
-
-        if (_ehGrupo && pendentes > 0)
+        if (!PodeFinalizar || !TemItemMarcado)
         {
-            var page = Shell.Current?.CurrentPage;
-            if (page is not null)
-            {
-                const string opcaoParcial = "Concluir só minha parte (parcial)";
-                const string opcaoTotal = "Encerrar lista para todos";
-                var unidade = pendentes == 1 ? "item pendente" : "itens pendentes";
-
-                var escolha = await MainThread.InvokeOnMainThreadAsync(() =>
-                    page.DisplayActionSheetAsync(
-                        $"Ainda há {pendentes} {unidade} na lista",
-                        "Cancelar",
-                        null,
-                        opcaoParcial,
-                        opcaoTotal));
-
-                if (string.IsNullOrWhiteSpace(escolha) || escolha == "Cancelar")
-                {
-                    return;
-                }
-
-                finalizarParcial = escolha == opcaoParcial;
-            }
+            return;
         }
+
+        var finalizarParcial = _ehGrupo;
 
         await RunSafeAsync(async () =>
         {
@@ -756,6 +744,7 @@ public sealed partial class MercadoViewModel(
             item.EmFalta = evt.EmFalta;
             item.CompradoPorNome = evt.CompradoPorNome;
             OnPropertyChanged(nameof(ProgressoResumo));
+            NotificarEstadoFinalizar();
         });
     }
 
@@ -796,6 +785,7 @@ public sealed partial class MercadoViewModel(
             {
                 Itens.Remove(existente);
                 OnPropertyChanged(nameof(ProgressoResumo));
+                NotificarEstadoFinalizar();
             }
         });
     }
@@ -861,5 +851,13 @@ public sealed partial class MercadoViewModel(
         OnPropertyChanged(nameof(PodeAdicionarItem));
         OnPropertyChanged(nameof(CompradoresTexto));
         OnPropertyChanged(nameof(TemCompradoresAtivos));
+        NotificarEstadoFinalizar();
+    }
+
+    private void NotificarEstadoFinalizar()
+    {
+        OnPropertyChanged(nameof(TemItemMarcado));
+        OnPropertyChanged(nameof(PodeClicarFinalizar));
+        OnPropertyChanged(nameof(FinalizarOpacity));
     }
 }

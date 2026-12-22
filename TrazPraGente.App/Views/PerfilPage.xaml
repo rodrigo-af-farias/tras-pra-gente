@@ -18,13 +18,35 @@
                     Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
                     BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
                 <VerticalStackLayout Spacing="6">
-                    <Label Text="{Binding Nome}"
-                           FontSize="22"
-                           FontAttributes="Bold"
-                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                    <Label Text="{Binding Email}"
-                           FontSize="14"
-                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                    <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                        <VerticalStackLayout Grid.Column="0" VerticalOptions="Center" Spacing="2">
+                            <Label Text="{Binding Nome}"
+                                   FontSize="22"
+                                   FontAttributes="Bold"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                            <Label Text="{Binding Email}"
+                                   FontSize="14"
+                                   TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                        </VerticalStackLayout>
+
+                        <Border Grid.Column="1"
+                                WidthRequest="44"
+                                HeightRequest="44"
+                                StrokeThickness="0"
+                                BackgroundColor="Transparent"
+                                VerticalOptions="Start">
+                            <Border.GestureRecognizers>
+                                <TapGestureRecognizer Command="{Binding SairCommand}" />
+                            </Border.GestureRecognizers>
+                            <Path Data="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"
+                                  Fill="{AppThemeBinding Light={StaticResource IconNeutralFgLightBrush}, Dark={StaticResource IconNeutralFgDarkBrush}}"
+                                  Aspect="Uniform"
+                                  WidthRequest="22"
+                                  HeightRequest="22"
+                                  HorizontalOptions="Center"
+                                  VerticalOptions="Center" />
+                        </Border>
+                    </Grid>
 
                     <Grid ColumnDefinitions="*,Auto" Margin="0,8,0,0" ColumnSpacing="10">
                         <VerticalStackLayout VerticalOptions="Center" Spacing="2">
@@ -149,20 +171,6 @@
                         BackgroundColor="{Binding EscuroBg}"
                         TextColor="{Binding EscuroTextColor}" />
             </Grid>
-
-            <!-- Sair da conta -->
-            <Button Text="Sair da conta"
-                    Command="{Binding SairCommand}"
-                    IsEnabled="{Binding IsNotBusy}"
-                    Margin="0,12,0,0"
-                    HeightRequest="50"
-                    CornerRadius="14"
-                    FontSize="15"
-                    FontAttributes="Bold"
-                    BackgroundColor="Transparent"
-                    BorderColor="{StaticResource Danger}"
-                    BorderWidth="1"
-                    TextColor="{StaticResource Danger}" />
 
         </VerticalStackLayout>
         </ScrollView>
