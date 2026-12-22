@@ -96,7 +96,6 @@
                     <Button Grid.Column="2"
                             Text="+"
                             Command="{Binding AdicionarItemCommand}"
-                            IsEnabled="{Binding IsNotBusy}"
                             WidthRequest="46"
                             HeightRequest="44"
                             CornerRadius="12"
@@ -249,21 +248,17 @@
                 <Button Grid.Column="1"
                         Text="Abandonar"
                         IsVisible="{Binding PodeAbandonarCompra}"
-                        IsEnabled="{Binding IsNotBusy}"
                         Command="{Binding AbandonarCompraCommand}"
                         HeightRequest="50"
                         CornerRadius="14"
                         FontSize="15"
                         FontAttributes="Bold"
-                        BackgroundColor="Transparent"
-                        BorderColor="{StaticResource Warning}"
-                        BorderWidth="1"
-                        TextColor="{StaticResource Warning}" />
+                        BackgroundColor="{StaticResource Primary}"
+                        TextColor="{StaticResource White}" />
             </Grid>
 
             <Button Text="Não posso ir"
                     IsVisible="{Binding PodeRecusar}"
-                    IsEnabled="{Binding IsNotBusy}"
                     Command="{Binding RecusarPedidoCommand}"
                     HeightRequest="48"
                     CornerRadius="14"

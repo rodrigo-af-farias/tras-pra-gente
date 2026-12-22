@@ -59,7 +59,7 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto, bool ehGrupo
     public double CardOpacity => Comprado ? 0.65 : 1.0;
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
-    private static Color BrandAccent => IsDark ? Color.FromArgb("#B8501A") : Color.FromArgb("#C85A17");
+    private static Color BrandAccent => Color.FromArgb("#C2591A");
 
     public Brush CardStroke => new SolidColorBrush(EmFalta
         ? Color.FromArgb("#F59E0B")
@@ -329,6 +329,7 @@ public sealed partial class MercadoViewModel(
             }
 
             OnPropertyChanged(nameof(ProgressoResumo));
+            NotificarEstadoFinalizar();
         });
     }
 

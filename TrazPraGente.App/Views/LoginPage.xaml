@@ -54,7 +54,6 @@
         <VerticalStackLayout Grid.Row="2" Spacing="12">
             <Button Text="Continuar com Apple"
                     IsVisible="{Binding MostrarBotaoApple}"
-                    IsEnabled="{Binding IsNotBusy}"
                     Command="{Binding EntrarComAppleCommand}"
                     HeightRequest="54"
                     CornerRadius="14"
@@ -64,7 +63,6 @@
                     TextColor="{AppThemeBinding Light={StaticResource White}, Dark={StaticResource Black}}" />
 
             <Button Text="Continuar com Google"
-                    IsEnabled="{Binding IsNotBusy}"
                     Command="{Binding EntrarComGoogleCommand}"
                     HeightRequest="54"
                     CornerRadius="14"

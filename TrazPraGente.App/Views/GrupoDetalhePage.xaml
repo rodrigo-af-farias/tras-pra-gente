@@ -175,7 +175,6 @@
             <VerticalStackLayout Grid.Row="2" Spacing="8">
                 <Button Text="Excluir Grupo"
                         IsVisible="{Binding EhCriador}"
-                        IsEnabled="{Binding IsNotBusy}"
                         Command="{Binding ExcluirGrupoCommand}"
                         HeightRequest="50"
                         CornerRadius="14"
@@ -186,7 +185,6 @@
 
                 <Button Text="Sair do Grupo"
                         IsVisible="{Binding NaoEhCriador}"
-                        IsEnabled="{Binding IsNotBusy}"
                         Command="{Binding SairDoGrupoCommand}"
                         HeightRequest="50"
                         CornerRadius="14"

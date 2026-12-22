@@ -38,7 +38,7 @@ public sealed partial class DestinoPedidoOption(
         : (IsDark ? Color.FromArgb("#1E1E1E") : Colors.White);
 
     public Brush CardStroke => new SolidColorBrush(Selecionado
-        ? (IsDark ? Color.FromArgb("#B8501A") : Color.FromArgb("#C85A17"))
+        ? Color.FromArgb("#C2591A")
         : (IsDark ? Color.FromArgb("#2E2E32") : Color.FromArgb("#E4E4E7")));
 
     public Color CardTitleColor => Selecionado
@@ -137,7 +137,7 @@ public sealed partial class NovoPedidoViewModel(
     ];
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
-    private static Color ActiveBg => IsDark ? Color.FromArgb("#B8501A") : Color.FromArgb("#C85A17");
+    private static Color ActiveBg => Color.FromArgb("#C2591A");
     private static Color InactiveBg => IsDark ? Color.FromArgb("#1E1E1E") : Colors.White;
     private static Color InactiveText => IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A");
 

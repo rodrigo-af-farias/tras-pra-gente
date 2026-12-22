@@ -68,7 +68,7 @@ public sealed partial class HomeViewModel(
     private bool _isAbaPraEuTrazer = true;
 
     private static bool IsDark => Application.Current?.RequestedTheme == AppTheme.Dark;
-    private static Color ActiveTabBg => IsDark ? Color.FromArgb("#B8501A") : Color.FromArgb("#C85A17");
+    private static Color ActiveTabBg => Color.FromArgb("#C2591A");
     private static Color InactiveTabBg => IsDark ? Color.FromArgb("#1E1E1E") : Colors.White;
     private static Color InactiveTabText => IsDark ? Color.FromArgb("#A1A1AA") : Color.FromArgb("#71717A");
 
