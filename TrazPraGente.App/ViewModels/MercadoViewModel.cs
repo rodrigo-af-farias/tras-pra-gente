@@ -30,6 +30,9 @@ public sealed partial class MercadoItemViewModel(PedidoItemDto dto, bool ehGrupo
     [NotifyPropertyChangedFor(nameof(MostrarCheckbox))]
     private bool _modoCompraAtivo;
 
+    [ObservableProperty]
+    private bool _podeRemover;
+
     public bool MostrarCheckbox => ModoCompraAtivo || Comprado;
 
     [ObservableProperty]
@@ -229,10 +232,12 @@ public sealed partial class MercadoViewModel(
 
         signalRService.ItemAtualizado -= OnItemAtualizado;
         signalRService.ItemAdicionado -= OnItemAdicionado;
+        signalRService.ItemRemovido -= OnItemRemovido;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
         signalRService.Reconnected -= OnSignalRReconnected;
         signalRService.ItemAtualizado += OnItemAtualizado;
         signalRService.ItemAdicionado += OnItemAdicionado;
+        signalRService.ItemRemovido += OnItemRemovido;
         signalRService.StatusPedidoAtualizado += OnStatusPedidoAtualizado;
         signalRService.Reconnected += OnSignalRReconnected;
 
@@ -263,6 +268,7 @@ public sealed partial class MercadoViewModel(
         WeakReferenceMessenger.Default.Unregister<AppResumedMessage>(this);
         signalRService.ItemAtualizado -= OnItemAtualizado;
         signalRService.ItemAdicionado -= OnItemAdicionado;
+        signalRService.ItemRemovido -= OnItemRemovido;
         signalRService.StatusPedidoAtualizado -= OnStatusPedidoAtualizado;
         signalRService.Reconnected -= OnSignalRReconnected;
 
@@ -303,11 +309,13 @@ public sealed partial class MercadoViewModel(
 
             Itens.Clear();
             var comprandoAgora = EstouComprando;
+            var podeRemoverAgora = PodeAdicionarItem;
             foreach (var item in pedido.Itens)
             {
                 var itemVm = new MercadoItemViewModel(item, _ehGrupo)
                 {
-                    ModoCompraAtivo = comprandoAgora
+                    ModoCompraAtivo = comprandoAgora,
+                    PodeRemover = podeRemoverAgora
                 };
                 Itens.Add(itemVm);
             }
@@ -347,13 +355,54 @@ public sealed partial class MercadoViewModel(
                 {
                     Itens.Add(new MercadoItemViewModel(criado, _ehGrupo)
                     {
-                        ModoCompraAtivo = EstouComprando
+                        ModoCompraAtivo = EstouComprando,
+                        PodeRemover = PodeAdicionarItem
                     });
                 }
 
                 NovaDescricaoItem = string.Empty;
                 NovaQuantidadeItem = string.Empty;
                 OnPropertyChanged(nameof(ProgressoResumo));
+            });
+        });
+    }
+
+    [RelayCommand]
+    private async Task RemoverItemAsync(MercadoItemViewModel? item)
+    {
+        if (item is null || !PodeAdicionarItem)
+        {
+            return;
+        }
+
+        var page = Shell.Current?.CurrentPage;
+        if (page is not null)
+        {
+            var confirmar = await MainThread.InvokeOnMainThreadAsync(() =>
+                page.DisplayAlertAsync(
+                    "Remover item",
+                    $"Remover \"{item.Descricao}\" da lista?",
+                    "Remover",
+                    "Voltar"));
+
+            if (!confirmar)
+            {
+                return;
+            }
+        }
+
+        await RunSafeAsync(async () =>
+        {
+            await apiService.RemoverItemPedidoAsync(_pedidoId, item.Id);
+
+            await MainThread.InvokeOnMainThreadAsync(() =>
+            {
+                var existente = Itens.FirstOrDefault(i => i.Id == item.Id);
+                if (existente is not null)
+                {
+                    Itens.Remove(existente);
+                    OnPropertyChanged(nameof(ProgressoResumo));
+                }
             });
         });
     }
@@ -726,9 +775,28 @@ public sealed partial class MercadoViewModel(
 
             Itens.Add(new MercadoItemViewModel(dto, _ehGrupo)
             {
-                ModoCompraAtivo = EstouComprando
+                ModoCompraAtivo = EstouComprando,
+                PodeRemover = PodeAdicionarItem
             });
             OnPropertyChanged(nameof(ProgressoResumo));
+        });
+    }
+
+    private void OnItemRemovido(PedidoItemRemovidoEvent evt)
+    {
+        if (evt.PedidoId != _pedidoId)
+        {
+            return;
+        }
+
+        MainThread.BeginInvokeOnMainThread(() =>
+        {
+            var existente = Itens.FirstOrDefault(i => i.Id == evt.ItemId);
+            if (existente is not null)
+            {
+                Itens.Remove(existente);
+                OnPropertyChanged(nameof(ProgressoResumo));
+            }
         });
     }
 
@@ -776,9 +844,11 @@ public sealed partial class MercadoViewModel(
     private void NotificarEstadoAcoes()
     {
         var comprandoAgora = EstouComprando;
+        var podeRemoverAgora = PodeAdicionarItem;
         foreach (var item in Itens)
         {
             item.ModoCompraAtivo = comprandoAgora;
+            item.PodeRemover = podeRemoverAgora;
         }
 
         OnPropertyChanged(nameof(PedidoAtivo));

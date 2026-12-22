@@ -473,6 +473,71 @@ public sealed class PedidosController(
     }
 
     /// <summary>
+    /// Remove um item de um pedido ativo (permitido apenas para o criador do pedido).
+    /// </summary>
+    [HttpDelete("{pedidoId:guid}/itens/{itemId:guid}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> RemoverItem(
+        Guid pedidoId,
+        Guid itemId,
+        CancellationToken cancellationToken)
+    {
+        var eu = await currentUser.GetCurrentUsuarioAsync(cancellationToken);
+
+        var pedido = await dbContext.Pedidos
+            .Include(p => p.Grupo)
+            .Include(p => p.Itens)
+            .FirstOrDefaultAsync(p => p.Id == pedidoId, cancellationToken);
+
+        if (pedido is null)
+        {
+            return NotFound();
+        }
+
+        if (pedido.SolicitanteId != eu.Id)
+        {
+            return Forbid();
+        }
+
+        if (pedido.Status is StatusPedido.Concluido or StatusPedido.Cancelado or StatusPedido.Recusado)
+        {
+            return BadRequest(new ProblemDetails
+            {
+                Title = "Pedido encerrado",
+                Detail = "Não é possível remover itens de um pedido já concluído, cancelado ou recusado."
+            });
+        }
+
+        var item = pedido.Itens.FirstOrDefault(i => i.Id == itemId);
+        if (item is null)
+        {
+            return NotFound();
+        }
+
+        var descricaoRemovida = item.Descricao;
+        dbContext.PedidoItens.Remove(item);
+        await dbContext.SaveChangesAsync(cancellationToken);
+
+        var evento = new PedidoItemRemovidoEvent
+        {
+            PedidoId = pedido.Id,
+            ItemId = itemId
+        };
+
+        await pedidoHubContext.Clients
+            .Group(PedidoHub.ObterNomeGrupoPedido(pedido.Id))
+            .SendAsync(SignalRConstants.ClientEvents.ItemRemovido, evento, cancellationToken);
+
+        var outrosParticipantesIds = await ObterOutrosParticipantesIdsAsync(pedido, eu.Id, cancellationToken);
+        await fcmPushService.NotificarItemRemovidoAsync(pedido, descricaoRemovida, eu, outrosParticipantesIds, cancellationToken);
+
+        return NoContent();
+    }
+
+    /// <summary>
     /// Atualiza o estado de um item no check-list do mercado (Comprado ou EmFalta).
     /// </summary>
     [HttpPatch("{pedidoId:guid}/itens/{itemId:guid}")]

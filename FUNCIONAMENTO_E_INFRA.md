@@ -71,7 +71,7 @@ O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máxim
   - `UsuariosController` (`/api/usuarios`): `POST sincronizar`, `GET me`, `PUT me/fcm-token`, `POST me/testar-push`.
   - `ConexoesController` (`/api/conexoes`): `GET`, `POST solicitar`, `PUT {id}/responder`, `DELETE {id}`, `POST convites-link`, `GET convites-link/{token}`, `POST convites-link/{token}/solicitar`, `DELETE convites-link`.
   - `GruposController` (`/api/grupos`): `GET`, `GET {id}`, `POST`, `PUT {id}`, `DELETE {id}`, `POST {id}/membros`, `DELETE {id}/membros/{usuarioId}`.
-  - `PedidosController` (`/api/pedidos`): `POST`, `GET recebidos`, `GET enviados`, `GET {id}`, `PATCH {id}/status`, `POST {pedidoId}/itens`, `PATCH {pedidoId}/itens/{itemId}`.
+  - `PedidosController` (`/api/pedidos`): `POST`, `GET recebidos`, `GET enviados`, `GET {id}`, `PATCH {id}/status`, `POST {pedidoId}/itens`, `DELETE {pedidoId}/itens/{itemId}`, `PATCH {pedidoId}/itens/{itemId}`.
 - **Tempo Real & Push:**
   - Hub SignalR self-hosted: `/hubs/pedidos` (`EntrarNoPedido`, `SairDoPedido`; eventos `ItemAtualizado`, `StatusPedidoAtualizado`, `NovoPedidoRecebido`).
   - Push FCM (`FcmPushService`): dispara notificações em `novo_pedido`, `no_mercado`, `item_comprado`, `item_em_falta` (agrupadas por `Tag` do pedido no Android), `compra_parcial`, `pedido_concluido`, `pedido_recusado` e `solicitacao_conexao`, limpando tokens expirados automaticamente.

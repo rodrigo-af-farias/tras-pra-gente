@@ -37,6 +37,15 @@ public sealed record PedidoItemAtualizadoEvent
 }
 
 /// <summary>
+/// Evento transmitido via SignalR quando um item é removido do pedido pelo criador.
+/// </summary>
+public sealed record PedidoItemRemovidoEvent
+{
+    public required Guid PedidoId { get; init; }
+    public required Guid ItemId { get; init; }
+}
+
+/// <summary>
 /// Evento transmitido via SignalR quando o status geral de um pedido é alterado em tempo real.
 /// </summary>
 public sealed record PedidoStatusAtualizadoEvent

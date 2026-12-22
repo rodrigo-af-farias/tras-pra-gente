@@ -8,6 +8,7 @@ public interface ISignalRService : IAsyncDisposable
 {
     event Action<PedidoItemAtualizadoEvent>? ItemAtualizado;
     event Action<PedidoItemDto>? ItemAdicionado;
+    event Action<PedidoItemRemovidoEvent>? ItemRemovido;
     event Action<PedidoStatusAtualizadoEvent>? StatusPedidoAtualizado;
     event Action<PedidoResponse>? NovoPedidoRecebido;
     event Action? Reconnected;
@@ -30,6 +31,7 @@ public sealed class SignalRService(IFirebaseAuthService authService) : ISignalRS
 
     public event Action<PedidoItemAtualizadoEvent>? ItemAtualizado;
     public event Action<PedidoItemDto>? ItemAdicionado;
+    public event Action<PedidoItemRemovidoEvent>? ItemRemovido;
     public event Action<PedidoStatusAtualizadoEvent>? StatusPedidoAtualizado;
     public event Action<PedidoResponse>? NovoPedidoRecebido;
     public event Action? Reconnected;
@@ -70,6 +72,10 @@ public sealed class SignalRService(IFirebaseAuthService authService) : ISignalRS
                 _connection.On<PedidoItemDto>(
                     SignalRConstants.ClientEvents.ItemAdicionado,
                     item => ItemAdicionado?.Invoke(item));
+
+                _connection.On<PedidoItemRemovidoEvent>(
+                    SignalRConstants.ClientEvents.ItemRemovido,
+                    evt => ItemRemovido?.Invoke(evt));
 
                 _connection.On<PedidoStatusAtualizadoEvent>(
                     SignalRConstants.ClientEvents.StatusPedidoAtualizado,

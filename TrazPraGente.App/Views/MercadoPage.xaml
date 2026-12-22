@@ -10,15 +10,15 @@
              BackgroundColor="{AppThemeBinding Light={StaticResource PageBackgroundLight}, Dark={StaticResource PageBackgroundDark}}">
 
     <Grid>
-        <Grid RowDefinitions="Auto,Auto,Auto,*,Auto" Padding="16" RowSpacing="12">
+        <Grid RowDefinitions="Auto,Auto,*,Auto" Padding="16" RowSpacing="12">
 
-        <!-- Cabeçalho + Botão Tô indo / No mercado -->
+        <!-- Cabeçalho + Botão Tô indo / No mercado + Adicionar item (criador) -->
         <Border Grid.Row="0"
                 Padding="14"
                 StrokeShape="RoundRectangle 16"
                 Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
                 BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-            <Grid RowDefinitions="Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="10">
+            <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="10">
                 <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
                     <Label Text="{Binding Subtitulo}"
                            FontSize="14"
@@ -72,7 +72,42 @@
                     </HorizontalStackLayout>
                 </Border>
 
-                <Border Grid.Row="3" Grid.ColumnSpan="2"
+                <Grid Grid.Row="3" Grid.ColumnSpan="2"
+                      IsVisible="{Binding PodeAdicionarItem}"
+                      ColumnDefinitions="*,78,Auto"
+                      ColumnSpacing="8">
+                    <Entry Grid.Column="0"
+                           Placeholder="Adicionar item..."
+                           Text="{Binding NovaDescricaoItem}"
+                           ReturnType="Done"
+                           ReturnCommand="{Binding AdicionarItemCommand}"
+                           HeightRequest="44"
+                           FontSize="14"
+                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                    <Entry Grid.Column="1"
+                           Placeholder="Qtd"
+                           Text="{Binding NovaQuantidadeItem}"
+                           ReturnType="Done"
+                           ReturnCommand="{Binding AdicionarItemCommand}"
+                           HeightRequest="44"
+                           FontSize="13"
+                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+
+                    <Button Grid.Column="2"
+                            Text="+"
+                            Command="{Binding AdicionarItemCommand}"
+                            IsEnabled="{Binding IsNotBusy}"
+                            WidthRequest="46"
+                            HeightRequest="44"
+                            CornerRadius="12"
+                            FontSize="20"
+                            FontAttributes="Bold"
+                            BackgroundColor="{StaticResource Primary}"
+                            TextColor="{StaticResource White}" />
+                </Grid>
+
+                <Border Grid.Row="4" Grid.ColumnSpan="2"
                         IsVisible="{Binding TemMotivoRecusa}"
                         StrokeShape="RoundRectangle 10"
                         Stroke="{StaticResource Danger}"
@@ -96,48 +131,8 @@
                    TextColor="{StaticResource Danger}" />
         </Border>
 
-        <!-- Barra para o criador adicionar novos itens a qualquer momento -->
-        <Border Grid.Row="2"
-                IsVisible="{Binding PodeAdicionarItem}"
-                Padding="10"
-                StrokeShape="RoundRectangle 14"
-                Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
-                BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-            <Grid ColumnDefinitions="*,86,Auto" ColumnSpacing="8">
-                <Entry Grid.Column="0"
-                       Placeholder="Adicionar item..."
-                       Text="{Binding NovaDescricaoItem}"
-                       ReturnType="Done"
-                       ReturnCommand="{Binding AdicionarItemCommand}"
-                       HeightRequest="46"
-                       FontSize="14"
-                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-
-                <Entry Grid.Column="1"
-                       Placeholder="Qtd"
-                       Text="{Binding NovaQuantidadeItem}"
-                       ReturnType="Done"
-                       ReturnCommand="{Binding AdicionarItemCommand}"
-                       HeightRequest="46"
-                       FontSize="13"
-                       TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-
-                <Button Grid.Column="2"
-                        Text="+"
-                        Command="{Binding AdicionarItemCommand}"
-                        IsEnabled="{Binding IsNotBusy}"
-                        WidthRequest="48"
-                        HeightRequest="46"
-                        CornerRadius="12"
-                        FontSize="20"
-                        FontAttributes="Bold"
-                        BackgroundColor="{StaticResource Primary}"
-                        TextColor="{StaticResource White}" />
-            </Grid>
-        </Border>
-
         <!-- Check-list gigante para uso com uma mão (1 toque risca item) -->
-        <ScrollView Grid.Row="3">
+        <ScrollView Grid.Row="2">
             <VerticalStackLayout BindableLayout.ItemsSource="{Binding Itens}" Spacing="10">
                 <BindableLayout.ItemTemplate>
                     <DataTemplate x:DataType="vm:MercadoItemViewModel">
@@ -196,19 +191,40 @@
                                            TextColor="{StaticResource Warning}" />
                                 </VerticalStackLayout>
 
-                                <Button Grid.Column="2"
-                                        Text="Não tinha"
-                                        IsVisible="{Binding Source={x:Reference ThisPage}, Path=BindingContext.EstouComprando}"
-                                        Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.MarcarEmFaltaCommand}"
-                                        CommandParameter="{Binding .}"
-                                        HeightRequest="44"
-                                        Padding="12,0"
-                                        CornerRadius="10"
-                                        FontSize="12"
-                                        BackgroundColor="Transparent"
-                                        BorderColor="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
-                                        BorderWidth="1"
-                                        TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                                <HorizontalStackLayout Grid.Column="2" Spacing="6" VerticalOptions="Center">
+                                    <Button Text="Não tinha"
+                                            IsVisible="{Binding Source={x:Reference ThisPage}, Path=BindingContext.EstouComprando}"
+                                            Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.MarcarEmFaltaCommand}"
+                                            CommandParameter="{Binding .}"
+                                            HeightRequest="44"
+                                            Padding="12,0"
+                                            CornerRadius="10"
+                                            FontSize="12"
+                                            BackgroundColor="Transparent"
+                                            BorderColor="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
+                                            BorderWidth="1"
+                                            TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+
+                                    <Border IsVisible="{Binding PodeRemover}"
+                                            WidthRequest="44"
+                                            HeightRequest="44"
+                                            StrokeShape="RoundRectangle 10"
+                                            StrokeThickness="1"
+                                            Stroke="{StaticResource Danger}"
+                                            BackgroundColor="Transparent">
+                                        <Border.GestureRecognizers>
+                                            <TapGestureRecognizer Command="{Binding Source={x:Reference ThisPage}, Path=BindingContext.RemoverItemCommand}"
+                                                                  CommandParameter="{Binding .}" />
+                                        </Border.GestureRecognizers>
+                                        <Path Data="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+                                              Fill="{StaticResource DangerBrush}"
+                                              Aspect="Uniform"
+                                              WidthRequest="18"
+                                              HeightRequest="18"
+                                              HorizontalOptions="Center"
+                                              VerticalOptions="Center" />
+                                    </Border>
+                                </HorizontalStackLayout>
                             </Grid>
                         </Border>
                     </DataTemplate>
@@ -217,7 +233,7 @@
         </ScrollView>
 
         <!-- Ações de conclusão, abandono, recusa ou exclusão -->
-        <VerticalStackLayout Grid.Row="4" Spacing="8">
+        <VerticalStackLayout Grid.Row="3" Spacing="8">
             <Grid ColumnDefinitions="*,*"
                   ColumnSpacing="10"
                   IsVisible="{Binding PodeFinalizar}">

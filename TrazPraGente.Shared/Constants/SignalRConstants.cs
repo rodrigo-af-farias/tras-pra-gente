@@ -17,6 +17,7 @@ public static class SignalRConstants
     {
         public const string ItemAtualizado = "ItemAtualizado";
         public const string ItemAdicionado = "ItemAdicionado";
+        public const string ItemRemovido = "ItemRemovido";
         public const string StatusPedidoAtualizado = "StatusPedidoAtualizado";
         public const string NovoPedidoRecebido = "NovoPedidoRecebido";
     }

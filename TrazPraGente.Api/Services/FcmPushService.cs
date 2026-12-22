@@ -14,6 +14,7 @@ public interface IFcmPushService
     Task NotificarCompraParcialAsync(Pedido pedido, Usuario comprador, int itensPendentes, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarItemAtualizadoAsync(Pedido pedido, PedidoItem item, Usuario autor, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarNovoItemAdicionadoAsync(Pedido pedido, PedidoItem item, Usuario criador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
+    Task NotificarItemRemovidoAsync(Pedido pedido, string descricaoItem, Usuario criador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoRecusadoAsync(Pedido pedido, Usuario destinatario, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarPedidoCanceladoAsync(Pedido pedido, Usuario criador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
     Task NotificarCompraAbandonadaAsync(Pedido pedido, Usuario comprador, IReadOnlyCollection<Guid> destinatariosIds, CancellationToken cancellationToken = default);
@@ -191,6 +192,28 @@ public sealed class FcmPushService(
             ["tipo"] = "item_adicionado",
             ["pedidoId"] = pedido.Id.ToString(),
             ["itemId"] = item.Id.ToString()
+        };
+
+        await EnviarParaUsuariosAsync(destinatariosIds, titulo, corpo, dados, cancellationToken);
+    }
+
+    public async Task NotificarItemRemovidoAsync(
+        Pedido pedido,
+        string descricaoItem,
+        Usuario criador,
+        IReadOnlyCollection<Guid> destinatariosIds,
+        CancellationToken cancellationToken = default)
+    {
+        var contexto = !string.IsNullOrWhiteSpace(pedido.Grupo?.Nome)
+            ? pedido.Grupo.Nome
+            : (!string.IsNullOrWhiteSpace(pedido.Titulo) ? pedido.Titulo : "Lista de Compras");
+
+        var titulo = $"Item removido • {contexto}";
+        var corpo = $"{criador.Nome} removeu \"{descricaoItem}\" da lista.";
+        var dados = new Dictionary<string, string>
+        {
+            ["tipo"] = "item_removido",
+            ["pedidoId"] = pedido.Id.ToString()
         };
 
         await EnviarParaUsuariosAsync(destinatariosIds, titulo, corpo, dados, cancellationToken);
