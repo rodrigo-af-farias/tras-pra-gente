@@ -14,7 +14,7 @@ public abstract partial class BaseViewModel : ObservableObject
     private string? _errorMessage;
 
     [ObservableProperty]
-    private string _busyMessage = "Processando...";
+    private string _busyMessage = "Aguarde...";
 
     public bool IsNotBusy => !IsBusy;
     public bool HasError => !string.IsNullOrWhiteSpace(ErrorMessage);
@@ -31,7 +31,7 @@ public abstract partial class BaseViewModel : ObservableObject
             ErrorMessage = null;
             if (showBusy)
             {
-                BusyMessage = string.IsNullOrWhiteSpace(busyMessage) ? "Processando..." : busyMessage;
+                BusyMessage = string.IsNullOrWhiteSpace(busyMessage) ? "Aguarde..." : busyMessage;
                 IsBusy = true;
             }
 

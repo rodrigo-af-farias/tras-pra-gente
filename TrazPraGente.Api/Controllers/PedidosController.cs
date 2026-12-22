@@ -139,7 +139,7 @@ public sealed class PedidosController(
         var query = CriarQueryCompleta()
             .AsNoTracking()
             .Where(p => p.DestinatarioId == meuId
-                || (p.GrupoId.HasValue && meusGruposIds.Contains(p.GrupoId.Value) && p.SolicitanteId != meuId));
+                || (p.GrupoId.HasValue && meusGruposIds.Contains(p.GrupoId.Value)));
 
         if (!incluirConcluidos)
         {

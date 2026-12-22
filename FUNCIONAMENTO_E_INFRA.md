@@ -9,7 +9,7 @@
 O **Traz pra Gente** suporta **3 tipos de pedidos** no mesmo fluxo ágil (máximo 3 toques):
 1. **Para mim (`Minha lista`):** o usuário cria uma lista de compras pessoal (`DestinatarioId == SolicitanteId`). Não exige conexão prévia e aparece tanto em **"Pra eu trazer"** quanto em **"Meus pedidos"** para o usuário riscar no mercado.
 2. **1-para-1 (Contato):** pedido enviado para um contato com conexão `Aceito` (`DestinatarioId != SolicitanteId`). Aparece em **"Meus pedidos"** do solicitante e em **"Pra eu trazer"** do destinatário.
-3. **Grupo (ex: "Casa", "Churrasco"):** pedido enviado para um grupo do qual o solicitante é membro (`GrupoId != null`). Aparece em **"Meus pedidos"** do solicitante e em **"Pra eu trazer"** dos demais membros do grupo.
+3. **Grupo (ex: "Casa", "Churrasco"):** pedido enviado para um grupo do qual o solicitante é membro (`GrupoId != null`). Aparece em **"Meus pedidos"** do solicitante e em **"Pra eu trazer"** de todos os membros do grupo (inclusive do próprio criador).
 
 ---
 

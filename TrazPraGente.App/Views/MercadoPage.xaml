@@ -18,26 +18,27 @@
                 StrokeShape="RoundRectangle 16"
                 Stroke="{AppThemeBinding Light={StaticResource CardBorderLight}, Dark={StaticResource CardBorderDark}}"
                 BackgroundColor="{AppThemeBinding Light={StaticResource CardBackgroundLight}, Dark={StaticResource CardBackgroundDark}}">
-            <Grid RowDefinitions="Auto,Auto,Auto,Auto,Auto" ColumnDefinitions="*,Auto" RowSpacing="8" ColumnSpacing="10">
-                <VerticalStackLayout Grid.Row="0" Grid.Column="0" Spacing="2">
-                    <Label Text="{Binding Subtitulo}"
-                           FontSize="14"
-                           TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
-                    <Label Text="{Binding ProgressoResumo}"
-                           FontSize="16"
+            <VerticalStackLayout Spacing="12">
+                <Grid ColumnDefinitions="*,Auto" ColumnSpacing="10">
+                    <VerticalStackLayout Grid.Column="0" Spacing="2">
+                        <Label Text="{Binding Subtitulo}"
+                               FontSize="14"
+                               TextColor="{AppThemeBinding Light={StaticResource TextSecondaryLight}, Dark={StaticResource TextSecondaryDark}}" />
+                        <Label Text="{Binding ProgressoResumo}"
+                               FontSize="16"
+                               FontAttributes="Bold"
+                               TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
+                    </VerticalStackLayout>
+
+                    <Label Grid.Column="1"
+                           Text="{Binding StatusTexto}"
+                           FontSize="13"
                            FontAttributes="Bold"
-                           TextColor="{AppThemeBinding Light={StaticResource TextPrimaryLight}, Dark={StaticResource TextPrimaryDark}}" />
-                </VerticalStackLayout>
+                           VerticalOptions="Center"
+                           TextColor="{Binding StatusColor}" />
+                </Grid>
 
-                <Label Grid.Row="0" Grid.Column="1"
-                       Text="{Binding StatusTexto}"
-                       FontSize="13"
-                       FontAttributes="Bold"
-                       VerticalOptions="Center"
-                       TextColor="{Binding StatusColor}" />
-
-                <Border Grid.Row="1" Grid.ColumnSpan="2"
-                        IsVisible="{Binding TemCompradoresAtivos}"
+                <Border IsVisible="{Binding TemCompradoresAtivos}"
                         StrokeShape="RoundRectangle 10"
                         StrokeThickness="0"
                         Padding="10,7"
@@ -48,8 +49,7 @@
                            TextColor="{AppThemeBinding Light={StaticResource IconAmberFgLight}, Dark={StaticResource IconAmberFgDark}}" />
                 </Border>
 
-                <Border Grid.Row="2" Grid.ColumnSpan="2"
-                        IsVisible="{Binding PodeEntrarNoMercado}"
+                <Border IsVisible="{Binding PodeEntrarNoMercado}"
                         HeightRequest="48"
                         StrokeShape="RoundRectangle 12"
                         StrokeThickness="0"
@@ -72,8 +72,7 @@
                     </HorizontalStackLayout>
                 </Border>
 
-                <Grid Grid.Row="3" Grid.ColumnSpan="2"
-                      IsVisible="{Binding PodeAdicionarItem}"
+                <Grid IsVisible="{Binding PodeAdicionarItem}"
                       ColumnDefinitions="*,78,Auto"
                       ColumnSpacing="8">
                     <Entry Grid.Column="0"
@@ -107,8 +106,7 @@
                             TextColor="{StaticResource White}" />
                 </Grid>
 
-                <Border Grid.Row="4" Grid.ColumnSpan="2"
-                        IsVisible="{Binding TemMotivoRecusa}"
+                <Border IsVisible="{Binding TemMotivoRecusa}"
                         StrokeShape="RoundRectangle 10"
                         Stroke="{StaticResource Danger}"
                         BackgroundColor="#1AEF4444"
@@ -117,7 +115,7 @@
                            FontSize="13"
                            TextColor="{StaticResource Danger}" />
                 </Border>
-            </Grid>
+            </VerticalStackLayout>
         </Border>
 
         <Border Grid.Row="1"
